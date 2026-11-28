@@ -151,6 +151,8 @@
   .netlog li.none { color: var(--muted); }
   .actlog .out { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .actlog + .plainbtn { margin-top: 10px; }
+  #actCheck { margin-bottom: 8px; }
+  #actCheck.bad { color: #B42318; }
   .actlog .out.refused, .actlog .out.failed { color: #B42318; }
   .actlog .out.allowed, .actlog .out.done-by-rule { color: #1E7B34; }
   .pairrow { display: flex; gap: 8px; font-size: 13px; margin-top: 4px; }
@@ -692,6 +694,7 @@
     <div class="setting"><ul class="netlog" id="netlog"></ul></div>
     <div class="sect"><b>Agent log</b><span class="meta">What I changed and what you allowed; kept in the vault, newest 200</span></div>
     <div class="setting">
+      <div class="meta hidden" id="actCheck"></div>
       <ul class="netlog actlog" id="actlog"></ul>
       <button type="button" class="plainbtn" id="actClear">Clear log</button>
       <div class="hidden" id="actClearBox">
@@ -1859,8 +1862,12 @@
   async function loadActlog() {
     const ul = $("actlog"); ul.replaceChildren();
     $("actClearBox").classList.add("hidden"); $("actPin").value = ""; $("actMsg").textContent = "";
+    $("actCheck").classList.add("hidden");
     let r; try { r = await api("/api/agentlog"); } catch (e) { return; }
     const list = r.entries || [];
+    const chk = $("actCheck");                       // task 95: "Log checked: 3 entries"
+    chk.textContent = r.check || ""; chk.classList.toggle("bad", r.check_ok === false);
+    chk.classList.toggle("hidden", !r.check || !list.length);
     $("actClear").classList.toggle("hidden", !list.length);
     if (!list.length) {
       const li = document.createElement("li"); li.className = "none";
