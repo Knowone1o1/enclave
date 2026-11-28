@@ -1,0 +1,8 @@
+date,metric,value
+2026-11-20,sleep_hours,7.25
+2026-11-20,resting_hr,55
+2026-11-20,steps,4000
+2026-11-20,steps,2500
+2026-11-21,sleep_minutes,330
+2026-11-21,heart_rate_variability,48
+not-a-date,steps,10

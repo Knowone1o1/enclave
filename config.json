@@ -1,0 +1,31 @@
+{
+  "backend": "ollama",
+  "ollama_host": "http://localhost:11434",
+  "think": false,
+  "auto_agent": true,
+  "keep_alive": "24h",
+  "ollama_parallel": 2,
+  "openai_base_url": "http://localhost:5273/v1",
+  "models": {
+    "fast": "qwen3:4b-instruct-2507-q4_K_M",
+    "smart": "qwen3:4b-instruct-2507-q4_K_M",
+    "vision": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "embed_model": "nomic-embed-text",
+  "files_root": "",
+  "check_minutes": 20,
+  "google_calendar": false,
+  "weather": false,
+  "home_assistant": false,
+  "email": false,
+  "cloud": {
+    "label": "Cloud boost \u00b7 Gemini",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "model": "gemini-3.8-flash",
+    "allow_real_vault": false
+  },
+  "mcp": {
+    "enabled": false,
+    "servers": {}
+  }
+}

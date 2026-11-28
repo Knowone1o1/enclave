@@ -1,0 +1,30 @@
+{
+  "source": "garmin-watch",
+  "version": 1,
+  "device": "fr165",
+  "sent": "2026-11-25T08:12:00",
+  "days": [
+    {
+      "date": "2026-11-24",
+      "resting_hr": 54,
+      "steps": 11234,
+      "stress_avg": 29,
+      "body_battery_low": 22,
+      "body_battery_high": 81,
+      "vigorous_min": 38,
+      "moderate_min": 12,
+      "workout_type": "running",
+      "workout_min": 46,
+      "workout_km": 8.2,
+      "workout_hr": 151
+    },
+    {
+      "date": "2026-11-25",
+      "resting_hr": 57,
+      "steps": 1830,
+      "stress_avg": 41,
+      "body_battery_low": 18,
+      "body_battery_high": 38
+    }
+  ]
+}

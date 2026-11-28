@@ -1,0 +1,4 @@
+[
+ {"userProfilePK": 1, "calendarDate": "2026-11-20", "totalSteps": 9120, "restingHeartRate": 52, "minHeartRate": 49, "maxHeartRate": 141},
+ {"userProfilePK": 1, "calendarDate": {"date": "2026-11-21"}, "totalSteps": 3010, "currentDayRestingHeartRate": 58}
+]

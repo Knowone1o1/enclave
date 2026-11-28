@@ -1,0 +1,15 @@
+[
+ {"userProfilePK": 1, "calendarDate": "2026-11-23", "totalSteps": 14210, "restingHeartRate": 51,
+  "moderateIntensityMinutes": 12, "vigorousIntensityMinutes": 48,
+  "bodyBattery": {"bodyBatteryStatList": [
+    {"bodyBatteryStatType": "HIGHEST", "statsValue": 81, "statTimestamp": {"date": "2026-11-23T06:40:00.0"}},
+    {"bodyBatteryStatType": "LOWEST", "statsValue": 9, "statTimestamp": {"date": "2026-11-23T21:55:00.0"}},
+    {"bodyBatteryStatType": "ENDOFDAY", "statsValue": 11, "statTimestamp": {"date": "2026-11-23T23:59:00.0"}}]}},
+ {"userProfilePK": 1, "calendarDate": "2026-11-24", "totalSteps": 800, "restingHeartRate": 56,
+  "moderateIntensityMinutes": 0, "vigorousIntensityMinutes": 0,
+  "bodyBattery": {"bodyBatteryStatList": [
+    {"bodyBatteryStatType": "HIGHEST", "statsValue": 38, "statTimestamp": {"date": "2026-11-24T07:05:00.0"}},
+    {"bodyBatteryStatType": "LOWEST", "statsValue": 11},
+    {"bodyBatteryStatType": "HIGHEST", "statsValue": "n/a"},
+    "junk"]}}
+]

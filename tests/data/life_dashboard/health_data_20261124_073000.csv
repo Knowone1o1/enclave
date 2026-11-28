@@ -1,0 +1,12 @@
+data_type,uuid,date,time,start_time,end_time,session_end_time,source,bpm,count,distance_meters,duration_seconds,heart_rate_variability_millis,stages,steps
+daily_totals,,2026-11-23,,,,,,,,7120.0,,,,9874
+daily_totals,,2026-11-24,,,,,,,,911.6,,,,1204
+heart_rate_variability,h1,,2026-11-24T03:10:00Z,,,,com.sec.android.app.shealth,,,,,30.0,,
+heart_rate_variability,h2,,2026-11-24T04:10:00Z,,,,com.sec.android.app.shealth,,,,,34.0,,
+resting_heart_rate,r0,,2026-11-23T07:00:00Z,,,,com.sec.android.app.shealth,55,,,,,,
+resting_heart_rate,r1,,2026-11-24T06:15:00Z,,,,com.sec.android.app.shealth,61,,,,,,
+sleep,n1,,,,,2026-11-24T06:10:00Z,com.sec.android.app.shealth,,,,20400,,"[{""stage"":""light"",""start_time"":""2026-11-24T00:30:00Z"",""end_time"":""2026-11-24T02:30:00Z"",""duration_seconds"":7200},{""stage"":""awake"",""start_time"":""2026-11-24T02:30:00Z"",""end_time"":""2026-11-24T02:48:00Z"",""duration_seconds"":1080},{""stage"":""deep"",""start_time"":""2026-11-24T02:48:00Z"",""end_time"":""2026-11-24T04:00:00Z"",""duration_seconds"":4320},{""stage"":""rem"",""start_time"":""2026-11-24T04:00:00Z"",""end_time"":""2026-11-24T05:00:00Z"",""duration_seconds"":3600},{""stage"":""light"",""start_time"":""2026-11-24T05:00:00Z"",""end_time"":""2026-11-24T06:10:00Z"",""duration_seconds"":4200}]",
+sleep,nap,,,,,2026-11-23T15:20:00Z,com.sec.android.app.shealth,,,,1200,,[],
+sleep,n0,,,,,2026-11-23T06:45:00Z,com.sec.android.app.shealth,,,,27000,,[],
+steps,s1,,,2026-11-23T08:00:00Z,2026-11-23T09:00:00Z,,com.sec.android.app.shealth,,5000,,,,,
+steps,s2,,,2026-11-23T08:00:00Z,2026-11-23T09:00:00Z,,com.garmin.android.apps.connectmobile,,5000,,,,,

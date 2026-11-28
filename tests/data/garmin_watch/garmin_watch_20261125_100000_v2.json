@@ -1,0 +1,6 @@
+{
+  "source": "garmin-watch",
+  "version": 2,
+  "device": "fr165",
+  "days": [{"date": "2026-11-25", "steps": 3000, "readiness": 70}]
+}

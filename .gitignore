@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# personal data never goes in the repo
+data/
+# demo data folder (task 44), made up but never committed
+demo/
+# made-up sample files for tests are fine
+!tests/data/
+*.db
+*.ics
+# portable runtime built by make_key.ps1
+runtime/
+ollama/
+models/
+watch/bin/

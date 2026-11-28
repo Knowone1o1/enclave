@@ -1,0 +1,14 @@
+Date,Category,Metric,Value,Unit,Timestamp
+2026-11-20,Sleep,Total Duration,22500,seconds,
+2026-11-20,Sleep,Deep Sleep,5400,seconds,
+2026-11-20,Sleep,Awake Time,900,seconds,
+2026-11-20,Sleep,In Bed Time,23400,seconds,
+2026-11-20,Sleep,Bedtime,23:40,time,
+2026-11-20,Sleep,Sleep Stage,deep (5400s),seconds,2026-11-19T23:40:00
+2026-11-20,Activity,Steps,8450,count,
+2026-11-20,Activity,Active Calories,410.0,kcal,
+2026-11-20,Heart,Resting Heart Rate,54.0,bpm,
+2026-11-20,Heart,Heart Rate Sample,88,bpm,2026-11-20T12:00:00
+2026-11-21,Sleep,Total Duration,320,minutes,
+2026-11-21,Activity,Steps,1200,count,
+2026-11-21,Heart,HRV,41.0,ms,

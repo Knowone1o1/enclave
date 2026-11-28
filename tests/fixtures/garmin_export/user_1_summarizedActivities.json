@@ -1,0 +1,20 @@
+[
+ {
+  "summarizedActivitiesExport": [
+   {
+    "activityType": "running",
+    "startTimeLocal": 1773043200000.0,
+    "startTimeGmt": 1773043200000.0,
+    "duration": 3000000.0,
+    "distance": 1000000.0,
+    "avgHr": 158.0,
+    "maxHr": 181.0,
+    "aerobicTrainingEffect": 4.1,
+    "anaerobicTrainingEffect": 0.20000000298023224,
+    "calories": 2266.80082,
+    "sportType": "RUNNING",
+    "name": "Morning Run"
+   }
+  ]
+ }
+]

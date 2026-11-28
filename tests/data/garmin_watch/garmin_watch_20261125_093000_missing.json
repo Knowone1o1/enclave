@@ -1,0 +1,11 @@
+{
+  "source": "garmin-watch",
+  "version": 1,
+  "device": "fr165",
+  "days": [
+    {"date": "2026-11-25", "steps": 2400, "body_battery_high": null, "stress_avg": "n/a",
+     "resting_hr": -1, "workout_min": 5000},
+    {"date": "not-a-date", "steps": 100},
+    {"steps": 50}
+  ]
+}

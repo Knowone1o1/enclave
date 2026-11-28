@@ -1,0 +1,155 @@
+[
+ {
+  "calendarDate": "2026-03-09",
+  "createTimestampUTC": "2026-03-09T15:17:21.967",
+  "updateTimestampUTC": "2026-03-09T15:17:21.967",
+  "outliersCount": 0,
+  "metrics": [
+   {
+    "type": "HRV",
+    "value": 86.2,
+    "baselineUpperLimit": 114.0,
+    "baselineLowerLimit": 83.5,
+    "status": "IN_RANGE",
+    "percentage": 41.2,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HRV_IN_RANGE"
+   },
+   {
+    "type": "HR",
+    "value": 55.5,
+    "baselineUpperLimit": 69.3,
+    "baselineLowerLimit": 46.4,
+    "status": "IN_RANGE",
+    "percentage": 24.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HEART_RATE_IN_RANGE"
+   },
+   {
+    "type": "SPO2",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_BLOOD_OXYGEN_UNKNOWN"
+   },
+   {
+    "type": "SKIN_TEMP_C",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_SKIN_TEMPERATURE_UNKNOWN"
+   },
+   {
+    "type": "RESPIRATION",
+    "value": 12.0,
+    "baselineUpperLimit": 13.4,
+    "baselineLowerLimit": 15.1,
+    "status": "IN_RANGE",
+    "percentage": 24.1,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_RESPIRATION_RATE_IN_RANGE"
+   }
+  ]
+ },
+ {
+  "calendarDate": "2026-03-10",
+  "createTimestampUTC": "2026-03-10T15:19:23.868",
+  "updateTimestampUTC": "2026-03-10T15:19:23.868",
+  "outliersCount": 0,
+  "metrics": [
+   {
+    "type": "HRV",
+    "value": 81.2,
+    "baselineUpperLimit": 95.1,
+    "baselineLowerLimit": 64.2,
+    "status": "IN_RANGE",
+    "percentage": 52.1,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HRV_IN_RANGE"
+   },
+   {
+    "type": "HR",
+    "value": 40.6,
+    "baselineUpperLimit": 62.6,
+    "baselineLowerLimit": 39.8,
+    "status": "IN_RANGE",
+    "percentage": 17.8,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HEART_RATE_IN_RANGE"
+   },
+   {
+    "type": "SPO2",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_BLOOD_OXYGEN_UNKNOWN"
+   },
+   {
+    "type": "SKIN_TEMP_C",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_SKIN_TEMPERATURE_UNKNOWN"
+   },
+   {
+    "type": "RESPIRATION",
+    "value": 10.9,
+    "baselineUpperLimit": 15.3,
+    "baselineLowerLimit": 13.1,
+    "status": "IN_RANGE",
+    "percentage": 14.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_RESPIRATION_RATE_IN_RANGE"
+   }
+  ]
+ },
+ {
+  "calendarDate": "2026-03-11",
+  "createTimestampUTC": "2026-03-11T16:04:08.62",
+  "updateTimestampUTC": "2026-03-11T16:04:08.62",
+  "outliersCount": 0,
+  "metrics": [
+   {
+    "type": "HRV",
+    "value": 58.0,
+    "baselineUpperLimit": 106.0,
+    "baselineLowerLimit": 70.0,
+    "status": "LOW",
+    "percentage": 46.8,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HRV_IN_RANGE"
+   },
+   {
+    "type": "HR",
+    "value": 44.2,
+    "baselineUpperLimit": 52.3,
+    "baselineLowerLimit": 34.8,
+    "status": "IN_RANGE",
+    "percentage": 12.9,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_HEART_RATE_IN_RANGE"
+   },
+   {
+    "type": "SPO2",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_BLOOD_OXYGEN_UNKNOWN"
+   },
+   {
+    "type": "SKIN_TEMP_C",
+    "baselineUpperLimit": 0.0,
+    "baselineLowerLimit": 0.0,
+    "status": "UNKNOWN",
+    "percentage": 0.0,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_SKIN_TEMPERATURE_UNKNOWN"
+   },
+   {
+    "type": "RESPIRATION",
+    "value": 15.7,
+    "baselineUpperLimit": 15.5,
+    "baselineLowerLimit": 12.2,
+    "status": "IN_RANGE",
+    "percentage": 19.1,
+    "feedbackKey": "LHA_OFF_YOUR_BASELINE_FEEDBACK_RESPIRATION_RATE_IN_RANGE"
+   }
+  ]
+ }
+]

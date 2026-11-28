@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enclave</title>
+<style>
+  :root {
+    --accent: #0066CC; --accent-ink: #FFFFFF; --tint: #EAF2FC;
+    --ink: #1D1D1F; --ink2: #3A3A3C; --muted: #6E6E73; --line: #E3E3E8; --line2: #C7C7CC;
+    --bg: #F5F5F7; --panel: #FFFFFF; --seg: #EBEBEF;
+    --good: #1E6B3A; --good-bg: #E7F5EC; --bad: #A4241B; --bad-bg: #FDECEC; --warn: #8A5A00; --warn-bg: #FFF6E0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  svg { flex: none; }
+
+  /* shared */
+  .tile { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .iconbtn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 8px; color: var(--muted); padding: 0; }
+  .iconbtn:hover { background: var(--seg); color: var(--ink); }
+  .btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 500; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--line2); }
+  .primary { width: 100%; height: 44px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; }
+  .primary:disabled { opacity: 0.5; cursor: default; }
+  .muted { color: var(--muted); }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* full-screen states */
+  .center { height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 36px 32px 28px; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 12px 32px rgba(0,0,0,0.06); text-align: center; }
+  .card .tile { width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 16px; }
+  .card h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.3px; }
+  .card p.sub { margin: 0 0 24px; color: var(--muted); }
+  .field { width: 100%; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: #fff; font-size: 17px; letter-spacing: 4px; text-align: center; outline: none; margin-bottom: 10px; }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .field::placeholder { letter-spacing: 0; color: #8E8E93; }
+  .error { color: var(--bad); min-height: 20px; margin-top: 10px; font-size: 13px; }
+  .fine { color: var(--muted); font-size: 12px; margin-top: 16px; }
+
+  /* app */
+  .app { height: 100%; display: flex; background: var(--panel); }
+  .main { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .ideas { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
+  .app.ideas-off .ideas { display: none; }
+  .ideas-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 10px 18px; }
+  .ideas-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .ideas-list { flex: 1; overflow-y: auto; padding: 0 12px 16px; margin: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .idea.flash { box-shadow: 0 0 0 3px var(--tint); border-color: var(--accent); }
+  .pop-note { margin: 0 14px 8px 18px; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+  .idea { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .idea .k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; color: var(--muted); }
+  .idea .k i { font-style: normal; font-size: 14px; }
+  .idea .txt { font-size: 14px; line-height: 1.45; color: var(--ink); }
+  .idea .why { margin-top: -4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .idea .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .idea .btn { height: 28px; padding: 0 12px; }
+  .idea .btn.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .idea .dismiss { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 4px 6px; border-radius: 6px; margin-left: auto; }
+  .idea .dismiss:hover { background: var(--seg); color: var(--ink); }
+  .idea pre.result { margin: 0; max-height: 200px; overflow: auto; white-space: pre-wrap; font: 12px/1.5 "SF Mono", Consolas, monospace; color: var(--ink2); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .done-box { flex: none; margin: 0 12px 10px; padding: 10px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .done-box .k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .done-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .done-list li { font-size: 13px; line-height: 1.4; color: var(--ink2); cursor: default; }
+  .done-list li.fail { color: var(--muted); }
+  .done-list .at { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .ideas-empty { padding: 4px 18px; font-size: 13px; color: var(--muted); }
+  .ideas-brief { padding: 0 18px 10px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  #ideasBtn[aria-pressed="true"] { color: var(--accent); background: var(--tint); }
+  @media (max-width: 1100px) {
+    .ideas { position: fixed; z-index: 5; top: 0; bottom: 0; right: 0; box-shadow: -12px 0 32px rgba(0,0,0,0.08); }
+  }
+  .side { width: 264px; flex: none; display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--line); }
+  .side-top { display: flex; align-items: center; gap: 10px; padding: 14px 12px 10px 16px; }
+  .newchat { margin: 0 12px 10px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--ink); }
+  .newchat:hover { border-color: var(--line2); }
+  .side-label { padding: 8px 18px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); }
+  .chats { flex: 1; overflow-y: auto; padding: 0 8px 12px; display: flex; flex-direction: column; gap: 1px; }
+  .chatitem { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+  .chatitem:hover { background: var(--seg); }
+  .chatitem.on { background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .chatitem .open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 7px 10px; font-size: 13.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chatitem .del { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 4px 8px; border-radius: 6px; visibility: hidden; white-space: nowrap; }
+  .chatitem:hover .del, .chatitem .del.sure { visibility: visible; }
+  .chatitem .del:hover, .chatitem .del.sure { color: var(--bad); background: var(--bad-bg); }
+  .side-empty { padding: 8px 18px; font-size: 13px; color: var(--muted); }
+  #sideBtn { display: none; }
+  @media (max-width: 760px) {
+    .side { position: fixed; z-index: 5; top: 0; bottom: 0; left: 0; box-shadow: 12px 0 32px rgba(0,0,0,0.08); transform: translateX(-105%); transition: transform 0.2s ease; }
+    .app.side-open .side { transform: none; }
+    #sideBtn { display: flex; }
+  }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; flex-direction: column; line-height: 1.2; }
+  .brand b { font-size: 15px; font-weight: 600; }
+  .brand span { font-size: 12px; color: var(--muted); }
+  .spacer { flex: 1; }
+  .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--seg); margin: 12px auto 4px; width: calc(100% - 40px); max-width: 420px; }
+  .seg button { flex: 1; height: 28px; border: 0; border-radius: 7px; background: transparent; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.04); }
+
+  .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 8px; }
+  .inner { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .viewbar { max-width: 720px; margin: 0 auto 12px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--seg); font-size: 13px; color: var(--ink2); }
+  .viewbar span { flex: 1; }
+  .viewbar button { border: 0; background: #fff; color: #0066CC; font-size: 13px; padding: 5px 10px; border-radius: 7px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+
+  .welcome { display: flex; flex-direction: column; gap: 20px; padding: 40px 8px 8px; }
+  .welcome .tile { width: 44px; height: 44px; border-radius: 13px; background: var(--tint); color: var(--accent); }
+  .welcome h2 { margin: 0; font-size: 24px; letter-spacing: -0.3px; }
+  .welcome p { margin: 4px 0 0; color: var(--ink2); }
+  .suggest { display: flex; flex-direction: column; gap: 8px; }
+  .chip { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .chip:hover { border-color: var(--line2); background: #FBFBFD; }
+  .chip .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--tint); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .chip b { display: block; font-size: 14px; font-weight: 600; }
+  .chip span.s { font-size: 12px; color: var(--muted); }
+
+  .user { display: flex; justify-content: flex-end; }
+  .user .bubble { max-width: 82%; background: var(--tint); color: var(--ink); padding: 10px 14px; border-radius: 16px 16px 4px 16px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+
+  .bot { display: flex; flex-direction: column; gap: 6px; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .answer { font-size: 14.5px; line-height: 1.6; color: var(--ink); word-wrap: break-word; }
+  .answer h3 { font-size: 16px; font-weight: 600; margin: 8px 0 6px; }
+  .answer p { margin: 0 0 10px; }
+  .answer p:last-child { margin-bottom: 0; }
+  .answer ul, .answer ol { margin: 0 0 10px; padding-left: 20px; }
+  .answer li { margin-bottom: 4px; }
+  .answer code { background: var(--bg); border: 1px solid var(--line); padding: 0 5px; border-radius: 5px; font: 13px/1.5 "SF Mono", Consolas, monospace; }
+  .answer.streaming { white-space: pre-wrap; }
+  .caret { display: inline-block; width: 7px; height: 16px; margin-left: 2px; vertical-align: -3px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  .error-text { color: var(--bad); font-size: 14px; }
+
+  .actionlog { display: flex; flex-direction: column; gap: 4px; }
+  .act { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .act b { color: var(--ink2); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .netlog { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .netlog li { display: flex; gap: 8px; align-items: baseline; }
+  .netlog li b { font-weight: 600; }
+  .netlog li .meta { margin-left: auto; white-space: nowrap; }
+  .netlog li.none { color: var(--muted); }
+  .actlog .out { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .actlog + .plainbtn { margin-top: 10px; }
+  .actlog .out.refused, .actlog .out.failed { color: #B42318; }
+  .actlog .out.allowed, .actlog .out.done-by-rule { color: #1E7B34; }
+  .pairrow { display: flex; gap: 8px; font-size: 13px; margin-top: 4px; }
+  .pairrow > span:first-child { width: 80px; color: var(--muted); flex: none; }
+  #pairCode { font-size: 20px; letter-spacing: 3px; color: #0066CC; }
+  .pairqr { display: block; margin: 6px 0 8px; border-radius: 8px; image-rendering: pixelated; }
+  .pairfp { font-family: ui-monospace, Consolas, monospace; font-size: 11px; word-break: break-all; }
+
+  .approve { border: 1px solid #F0D58C; background: var(--warn-bg); border-radius: 12px; padding: 12px 14px; }
+  .approve .q { font-size: 14px; margin-bottom: 8px; }
+  .approve.expired { border-color: var(--line); background: #F5F5F7; color: var(--ink2); }
+  .approve.expired .what { color: var(--ink2); }
+  .approve .where { margin-top: 2px; }
+  .approve .what { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .approve .pick { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
+  .approve .pick input { margin-top: 4px; accent-color: var(--accent); }
+  .approve pre { margin: 0 0 10px; white-space: pre-wrap; font: 12px/1.5 "SF Mono", Consolas, monospace; color: var(--ink2); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .approve .yes { height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; }
+  .approve .no { height: 30px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; font-size: 13px; }
+
+  footer { padding: 8px 16px 14px; }
+  .composer { max-width: 720px; margin: 0 auto; border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 12px 12px 8px 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+  .cloudWarn { max-width: 720px; margin: 0 auto 8px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #F0D58C; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
+  .cloudWarn.hidden { display: none; }
+  .cloudWarn button { margin-left: auto; height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #F0D58C; background: #fff; color: var(--warn); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .composer:focus-within { border-color: var(--line2); box-shadow: 0 0 0 3px var(--tint); }
+  textarea { width: 100%; resize: none; border: 0; outline: none; background: transparent; max-height: 200px; padding: 0; font-size: 15px; line-height: 1.5; }
+  textarea::placeholder { color: #8E8E93; }
+  .tools { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .send { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .send:disabled { background: #D1D1D6; cursor: default; }
+  .send.stop { background: #1D1D1F; }
+  .stopped { color: #8E8E93; font-size: 12px; margin-top: 4px; }
+  .note { margin: 8px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
+
+
+  /* memory drawer */
+
+  /* ---- Enclave Base preview (demo only: nothing here talks to a Base yet) */
+  .baseBtn { height: 30px; padding: 0 11px 0 9px; border-radius: 15px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .demoTag { height: 22px; padding: 0 9px; border-radius: 11px; background: #FFF4D6; color: #8A5A00; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+  .baseBtn:hover { border-color: var(--line2); background: var(--tint); color: var(--ink); }
+  .baseBtn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line2); box-shadow: 0 0 0 3px var(--seg); }
+  .sheet { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 20; pointer-events: none; }
+  .sheet.hidden { display: none; }
+  .sheet .bp-card { text-align: left; pointer-events: auto; width: 760px; max-width: 100%; max-height: calc(100vh - 48px); overflow-y: auto; background: #fff; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 24px 64px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.06); }
+  .bp-head { position: sticky; top: 0; background: rgba(255,255,255,0.94); backdrop-filter: blur(16px); display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px 24px; border-bottom: 1px solid var(--line); z-index: 1; }
+  .bp-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .bp-badge { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #8A5A00; background: #FFF4D6; border: 1px solid #F0D58C; border-radius: 6px; padding: 2px 7px; }
+  .bp-body { padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 26px; }
+  .bp-hero h2 { margin: 0 0 6px; font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+  .bp-hero p { margin: 0; color: var(--ink2); font-size: 15px; max-width: 560px; }
+  .bp-diagram { width: 100%; height: auto; display: block; margin-top: 18px; }
+  .bp-sec h4 { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .bp-status { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .bp-status .row1 { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bp-status .ico { width: 38px; height: 38px; border-radius: 10px; background: #1D1D1F; color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .bp-status .name { font-weight: 600; }
+  .bp-status .sub { font-size: 13px; color: var(--muted); }
+  .bp-status .live { margin-left: auto; font-size: 12px; font-weight: 600; color: #1E7A3C; display: inline-flex; align-items: center; gap: 6px; }
+  .bp-status .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34C759; }
+  .bp-kv { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .bp-kv div { padding: 12px 16px; border-right: 1px solid var(--line); }
+  .bp-kv div:last-child { border-right: 0; }
+  .bp-kv b { display: block; font-size: 14px; }
+  .bp-kv span { font-size: 12px; color: var(--muted); }
+  .bp-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .bp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .bp-table th, .bp-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .bp-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .bp-table td:first-child { color: var(--muted); width: 26%; }
+  .bp-table td.plus { color: var(--ink); font-weight: 600; }
+  .bp-table th.plus { color: var(--accent); }
+  .bp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .bp-tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .bp-tile .ic { width: 30px; height: 30px; border-radius: 8px; background: var(--tint); color: var(--accent); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .bp-tile b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .bp-tile p { margin: 0; font-size: 13px; color: var(--ink2); line-height: 1.45; }
+  .bp-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: s; }
+  .bp-steps li { counter-increment: s; background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--ink2); }
+  .bp-steps li::before { content: counter(s); display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .bp-steps b { display: block; color: var(--ink); font-size: 14px; }
+  .bp-foot { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+  .bp-foot .btnp { height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; opacity: .45; cursor: not-allowed; }
+  .bp-foot span { font-size: 13px; color: var(--muted); }
+  @media (max-width: 640px) { .bp-grid, .bp-steps, .bp-kv { grid-template-columns: 1fr; } .bp-kv div { border-right: 0; border-bottom: 1px solid var(--line); } }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.12); }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 92vw; background: rgba(255,255,255,0.96); backdrop-filter: blur(20px); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(0,0,0,0.08); display: flex; flex-direction: column; transform: translateX(105%); transition: transform 0.22s ease; }
+  .drawer.open { transform: none; }
+  .drawer .head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+  .drawer h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .mems { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .mem { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .mem span { flex: 1; }
+  .mem button { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 2px 4px; border-radius: 6px; }
+  .mem button.forget:hover { color: var(--bad); background: var(--bad-bg); }
+  .mem button.edit:hover { color: var(--accent); background: var(--tint); }
+  .mem .mem-input { flex: 1; font: inherit; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; outline: none; }
+  .pinask { margin: 0 0 10px; }
+  .pinask input { width: 100%; height: 34px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; outline: none; background: #fff; letter-spacing: 2px; }
+  .pinask input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .pinerr { margin-top: 4px; color: #B42318; }
+  .secbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .secwords { margin-top: 8px; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; background: #fff; user-select: none; }
+  .secwords ol { columns: 3; column-gap: 12px; margin: 8px 0; padding-left: 26px; font-weight: 600; }
+  .secwords li { padding: 1px 0; }
+  .rules { padding: 12px 16px; border-top: 1px solid var(--line); max-height: 48vh; overflow-y: auto; font-size: 13px; flex-shrink: 0; }
+  .rules .sect { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .rules .sect b { font-size: 14px; }
+  .rules .list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .rules form { display: flex; gap: 8px; }
+  .rules input { flex: 1; min-width: 0; height: 32px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; outline: none; background: #fff; }
+  .rules input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .rules button { height: 32px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 0 12px; font-weight: 600; }
+  .rules button.plain { background: var(--seg); color: var(--ink2); }
+  .rulecard { margin-top: 8px; background: #fff; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .rulecard > * { flex-shrink: 0; }
+  .rulecard .acts { display: flex; gap: 8px; }
+  .rulecard input { flex: none; letter-spacing: 2px; }
+  .setting { padding: 12px 16px; border-top: 1px solid var(--line); font-size: 13px; }
+  .sbody { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .sbody .sect { padding: 14px 16px 4px; display: flex; flex-direction: column; gap: 2px; }
+  .sbody .mems { flex: none; overflow: visible; }
+  .setting label.row2 { justify-content: space-between; align-items: center; padding: 4px 0; }
+  .setting .numpref { white-space: nowrap; color: var(--muted); }
+  .setting .numpref input { width: 4.2em; height: 28px; border: 1px solid var(--line2); border-radius: 7px; font: inherit; padding: 0 6px; margin-right: 2px; text-align: right; }
+  .setting select { height: 28px; border: 1px solid var(--line2); border-radius: 7px; background: #fff; font: inherit; padding: 0 6px; }
+  #pinKinds label { padding: 3px 0; }
+  .quitrow { display: flex; gap: 8px; }
+  /* recovery code (task 6b-2b): no copy button, no print button, words not selectable */
+  .card.wide { max-width: 520px; text-align: left; }
+  .card.wide h1 { font-size: 22px; }
+  .words { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; counter-reset: w; user-select: none; -webkit-user-select: none; }
+  .words li { counter-increment: w; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 14px; font-weight: 600; }
+  .words li::before { content: counter(w) "."; color: var(--muted); font-weight: 400; font-size: 11px; margin-right: 5px; }
+  .askback { display: flex; gap: 10px; margin: 10px 0 14px; }
+  .askback label { flex: 1; font-size: 12px; color: var(--muted); }
+  .askback input, .recwords, .recpin { width: 100%; border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; outline: none; background: #fff; font-size: 14px; }
+  .recwords { height: 96px; resize: none; margin-bottom: 10px; }
+  .askback input:focus, .recwords:focus, .recpin:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .tick { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .twobtn { display: flex; gap: 10px; margin-top: 6px; }
+  .twobtn .btn { height: 44px; border-radius: 12px; flex: none; }
+  .linkbtn { margin-top: 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .plainbtn { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 0 12px; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+  .plainbtn:hover { background: var(--tint); }
+  .story { margin: 8px 0 0; padding: 0; list-style: none; }
+  .story li { padding: 4px 0; line-height: 1.4; }
+  .story li b { margin-right: 4px; }
+  .story .ok { color: #1a7f37; }
+  .story .no { color: #b42318; }
+  .side-foot { display: flex; gap: 6px; padding: 10px 10px 12px; border-top: 1px solid var(--line); }
+  .footbtn { flex: 1; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .footbtn:hover { background: var(--seg); color: var(--ink); }
+  .modelBtn { height: 30px; padding: 0 9px; border-radius: 15px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; max-width: 260px; }
+  .modelBtn:hover { border-color: var(--line2); background: var(--tint); color: var(--ink); }
+  .msearch { padding: 10px 16px 4px; display: flex; gap: 8px; }
+  .msearch .addcustom { flex: none; height: 34px; border: 1px solid var(--line2); border-radius: 9px; background: none; padding: 0 12px; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+  .msearch .addcustom[aria-expanded="true"] { background: var(--line); }
+  .msearch input { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--line2); border-radius: 9px; padding: 0 12px; font: inherit; }
+  .mcustom { padding: 6px 16px 4px; display: flex; flex-direction: column; gap: 6px; }
+  .mcustom .row { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .mcustom input { flex: 1; min-width: 0; width: auto; height: 34px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; font: inherit; }
+  .mcustom button { flex: none; height: 34px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 0 12px; font-weight: 600; }
+  .dl { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .dl .track { flex: 1; height: 6px; border-radius: 3px; background: var(--seg); overflow: hidden; }
+  .dl .track span { display: block; height: 100%; background: var(--accent); }
+  .modelBtn #modelName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setting label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .setting .off { display: flex; gap: 8px; margin-top: 8px; }
+  .setting .off input { flex: 1; height: 32px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 10px; }
+  .setting .off button { height: 32px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 0 12px; font-weight: 600; }
+  .add { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  .add input { flex: 1; height: 36px; border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; outline: none; background: #fff; }
+  .add input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .models { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .model { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .model.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .model .top { display: flex; align-items: baseline; gap: 8px; }
+  .model .top b { font-size: 14px; }
+  .model .top span { font-size: 12px; color: var(--muted); }
+  .model p { margin: 4px 0 8px; font-size: 13px; color: var(--ink2); }
+  .model .row { margin-top: 0; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--good-bg); color: var(--good); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .tag.plain { background: var(--seg); color: var(--ink2); font-weight: 500; }
+  .store { display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 4px; }
+  .store .track { height: 6px; border-radius: 999px; background: var(--seg); overflow: hidden; }
+  .store .track span { display: block; height: 100%; background: var(--accent); }
+  .bestfit { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin: 4px 0 2px;
+    border-radius: 12px; background: var(--seg); }
+  .bestfit b { font-size: 14px; }
+  .bestfit p { margin: 0; font-size: 13px; color: var(--muted); }
+  .mgroup { margin: 8px 2px -2px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); }
+  .add button { height: 36px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 0 14px; font-weight: 600; }
+
+  /* ---- phone-friendly window (task 19): layout only, no new network access, no CSP change */
+  @supports (height: 100dvh) { html, body { height: 100dvh; } }   /* phone browser bars don't hide the input */
+  @media (hover: none) {                     /* touch screens have no hover: show what hover showed */
+    .chatitem .del { visibility: visible; }
+  }
+  @media (max-width: 600px) {
+    /* header: one row that never pushes Ideas / Lock off screen */
+    header { gap: 2px; padding: 8px 4px; flex-wrap: nowrap; }
+    header > * { flex-shrink: 0; }
+    header .modelBtn { flex-shrink: 1; min-width: 72px; max-width: 140px; }
+    header .modelBtn > svg:first-child { display: none; }     /* room for the model name */
+    .scrim { z-index: 8; } .drawer { z-index: 9; }           /* above the chats / ideas panels */
+    #baseBtn, #modelLine { display: none !important; }      /* Base is a desktop preview */
+    .demoTag { height: 20px; padding: 0 7px; font-size: 11px; white-space: nowrap; }
+    .iconbtn { width: 44px; height: 44px; }                   /* 44 px tap targets */
+    .modelBtn, .baseBtn { height: 36px; padding: 0 8px; margin: 0 2px; }
+    .chat { padding: 12px 14px 8px; }
+    .welcome { padding-top: 16px; }
+    .chip { min-height: 56px; }
+    .user .bubble { max-width: 88%; }
+    /* bottom input bar */
+    footer { padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+    .composer { border-radius: 22px; padding: 8px 8px 6px 14px; box-shadow: none; }
+    textarea { font-size: 16px; max-height: 120px; }         /* 16 px: phones don't zoom in on focus */
+    .send { width: 40px; height: 40px; }
+    .note { display: none; }
+    /* side panels take the whole width */
+    .side { width: 86vw; max-width: 320px; }
+    .chatitem .open { padding: 11px 10px; font-size: 15px; }
+    .chatitem .del { padding: 8px 10px; }
+    .footbtn { height: 44px; }
+    .ideas { width: 100%; border-left: 0; }
+    .idea .btn { height: 36px; padding: 0 14px; }
+    .idea .dismiss { padding: 10px 8px; }
+    .approve .yes, .approve .no { height: 40px; padding: 0 18px; font-size: 14px; }
+    /* drawers (Settings + memory, Developer tools, Models) become bottom sheets */
+    .drawer { top: auto; left: 0; width: 100%; max-width: none; height: 88vh; height: 88dvh; border-left: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 32px rgba(0,0,0,0.12); transform: translateY(105%); padding-bottom: env(safe-area-inset-bottom); }
+    .drawer.open { transform: none; }
+    .drawer .head { padding: 10px 8px 8px 20px; }
+    .mem { padding: 12px; font-size: 15px; }
+    .mem button { padding: 8px 10px; }
+    .rules { max-height: 40vh; }
+    .rules input, .add input, .pinask input, .msearch input, .mcustom input, .setting .off input { font-size: 16px; height: 44px; }
+    .rules button, .add button, .setting .off button, .mcustom button { height: 44px; }
+    .secwords ol { columns: 2; }
+    .sheet { padding: 0; align-items: flex-end; }
+    .sheet .bp-card { border-radius: 16px 16px 0 0; max-height: 92vh; }
+    .bp-body { padding: 18px 16px 22px; }
+    .card { padding: 28px 20px 22px; }
+    .field { font-size: 18px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- unlock -->
+<div id="unlock" class="center hidden">
+  <form class="card" id="unlockForm" autocomplete="off">
+    <div class="tile"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+    <h1>Enclave</h1>
+    <p class="sub" id="unlockSub">Your private AI, on a key.</p>
+    <label for="pin" class="hidden">PIN</label>
+    <div style="position: relative">
+      <input id="pin" class="field" type="password" placeholder="PIN" autocomplete="off" style="padding-right: 64px; padding-left: 64px">
+      <button type="button" id="showPin" style="position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600">Show</button>
+    </div>
+    <button class="primary" id="unlockBtn" type="submit">Unlock</button>
+    <div class="error" id="unlockErr" role="alert"></div>
+    <div class="fine">Your memory is encrypted on this key. Nothing is sent to the cloud.</div>
+    <button type="button" class="linkbtn hidden" id="forgotPin">Forgot your PIN?</button>
+    <button type="button" class="linkbtn hidden" id="unlockEject">Eject key</button>
+  </form>
+</div>
+
+<!-- forgot PIN: the 24 words + a new PIN (task 6b-2b) -->
+<div id="recover" class="center hidden">
+  <form class="card wide" id="recoverForm" autocomplete="off">
+    <h1>Forgot your PIN?</h1>
+    <p class="sub">Type the 24 words of your recovery code, in order, then pick a new PIN. The first 4 letters of each word are enough.</p>
+    <label for="recWords" class="hidden">Recovery code</label>
+    <textarea id="recWords" class="recwords" placeholder="word1 word2 word3 …" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <label for="recPin" class="hidden">New PIN</label>
+    <input id="recPin" class="recpin" type="password" placeholder="New PIN (at least 4 characters)" autocomplete="off">
+    <div class="twobtn"><button type="button" class="btn" id="recBack">Back</button><button class="primary" id="recBtn" type="submit">Reset PIN and unlock</button></div>
+    <div class="error" id="recErr" role="alert"></div>
+    <div class="fine">The words stay in this window only: they are never saved or sent anywhere.</div>
+  </form>
+</div>
+
+<!-- the 24 words, shown once -->
+<div id="words" class="center hidden">
+  <div class="card wide">
+    <h1>Your recovery code</h1>
+    <p class="sub">If you forget your PIN, these 24 words are the only way back in. Write them on paper, in order, and keep the paper away from the key. They are shown only this once.</p>
+    <ol class="words" id="wordList"></ol>
+    <label class="tick"><input type="checkbox" id="wordsDone"> I wrote them down</label>
+    <div class="askback">
+      <label><span id="askLabelA">Word</span><input id="askA" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label><span id="askLabelB">Word</span><input id="askB" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    </div>
+    <button class="primary" id="wordsOk" type="button" disabled>Continue</button>
+    <div class="error" id="wordsErr" role="alert"></div>
+  </div>
+</div>
+
+<!-- after a PIN reset: offer to rotate the vault key -->
+<div id="rotate" class="center hidden">
+  <div class="card wide">
+    <h1>Your new PIN is set</h1>
+    <p class="sub">Someone may know your old PIN. Make old copies of the vault useless? This re-locks everything with a new key and takes a few seconds. Your recovery code keeps working.</p>
+    <div class="twobtn"><button type="button" class="btn" id="rotateSkip">Not now</button><button class="primary" id="rotateBtn" type="button">Make old copies useless</button></div>
+    <button type="button" class="linkbtn" id="rotateNewCode">Someone saw my recovery code: make a new one</button>
+    <div class="error" id="rotateErr" role="alert"></div>
+  </div>
+</div>
+
+<!-- loading -->
+<div id="loading" class="center hidden">
+  <div class="card">
+    <div class="spin" style="width: 28px; height: 28px; border-width: 3px; margin: 4px auto 16px"></div>
+    <h1 style="font-size: 20px">Waking up your assistant</h1>
+    <p class="sub" style="margin: 0">Loading the model into memory. This is only slow the first time.</p>
+  </div>
+</div>
+
+<!-- locked -->
+<div id="locked" class="center hidden">
+  <div class="card">
+    <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
+    <h1 style="font-size: 22px">Vault locked</h1>
+    <p class="sub" style="margin: 0">You can close this window and unplug the key.</p>
+  </div>
+</div>
+
+<!-- app -->
+<div id="app" class="app hidden">
+  <aside class="side" aria-label="Chats">
+    <div class="side-top">
+      <div class="tile"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+      <div class="brand"><b>Enclave</b><span>Chats stay encrypted on your key</span></div>
+    </div>
+    <button class="newchat" id="newBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>New chat</button>
+    <div class="side-label">Recent</div>
+    <div class="chats" id="chats"><div class="side-empty">No chats yet.</div></div>
+    <div class="side-foot">
+      <button class="footbtn" id="settingsBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
+      <button class="footbtn" id="devBtn" title="Developer tools (for testing)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Developer</button>
+    </div>
+  </aside>
+  <div class="main">
+  <header>
+    <button class="iconbtn" id="sideBtn" aria-label="Show chats" title="Chats"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    
+    <button class="modelBtn" id="modelBtn" title="Model in use - click to change"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span id="modelName">Model</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="baseBtn" id="baseBtn" title="Enclave Base (preview)"><span class="dot" aria-hidden="true"></span>Base</button>
+    <button class="baseBtn hidden" id="engineBtn" title="Which model answers - click to switch"><span class="dot" id="engineDot" aria-hidden="true"></span><span id="engineName">Laptop</span></button>
+    <span class="demoTag hidden" id="demoTag" title="Made-up demo data, not your real vault">Demo data</span>
+    <span class="meta hidden" id="modelLine"></span>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="ideasBtn" aria-label="Ideas for you" aria-pressed="true" title="Show or hide ideas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg></button>
+    <button class="iconbtn" id="lockBtn" aria-label="Lock" title="Lock (Enclave stays open)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
+  </header>
+  <div class="chat" id="chat">
+    <div class="hidden" id="viewWrap">
+      <div class="viewbar"><span>Enclave is still answering in another chat. This one is read-only for now.</span><button id="backLive">Back to the answer</button></div>
+      <div class="inner" id="viewMsgs"></div>
+    </div>
+    <div class="inner" id="msgs">
+      <div class="welcome" id="welcome">
+        <div>
+          <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+          <h2 id="greeting" style="margin-top: 14px">Good afternoon</h2>
+          <p>I remember what you tell me and can work with your files and calendar on this key.</p>
+        </div>
+        <div class="suggest">
+          <button class="chip" data-prompt="What do you know about me?"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span><span><b>What do you know about me?</b><span class="s">Everything I’ve saved to your memory</span></span></button>
+          <button class="chip" data-prompt="List my files"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg></span><span><b>List my files</b><span class="s">What’s in the files folder on this key</span></span></button>
+          <button class="chip" data-prompt="What's on my calendar this week?"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>What’s on my calendar this week?</b><span class="s">From the calendar stored on this key</span></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="cloudWarn hidden" id="cloudWarn" role="status"><span id="cloudWarnText"></span><button id="cloudBack" type="button">Back to laptop</button></div>
+    <div class="composer">
+      <label for="input" class="hidden">Message Enclave</label>
+      <textarea id="input" rows="2" placeholder="Ask anything, or tell me something to remember"></textarea>
+      <div class="tools">
+        <span class="meta" id="scopeLine">Uses your files, calendar and memory when needed</span>
+        <div class="spacer"></div>
+        <button class="send" id="sendBtn" aria-label="Send" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+    </div>
+    <p class="note" id="lastTiming">Enclave can make mistakes. Check anything important.</p>
+  </footer>
+</div>
+  <aside class="ideas" id="ideas" aria-label="Ideas for you">
+    <div class="ideas-head"><h3>For you</h3><div class="spacer"></div><button class="iconbtn" id="ideasClose" aria-label="Hide ideas"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="pop-note hidden" id="popNote" role="status"></div>
+    <section class="done-box hidden" id="doneBox" aria-label="Done for you"><div class="k"><span aria-hidden="true">✅</span>Done for you</div><ul class="done-list" id="doneList"></ul></section>
+    <div class="ideas-brief hidden" id="ideasBrief"></div>
+    <ul class="ideas-list" id="ideasList"></ul>
+    <div class="ideas-empty hidden" id="ideasEmpty">Nothing right now. Ideas show up here when Enclave spots something, like a short night before an early meeting.</div>
+  </aside>
+</div>
+
+<!-- memory drawer -->
+<div class="scrim hidden" id="scrim"></div>
+<div class="sheet hidden" id="baseSheet" role="dialog" aria-modal="true" aria-labelledby="baseTitle">
+ <div class="bp-card">
+  <div class="bp-head"><h3 id="baseTitle">Enclave Base</h3><span class="bp-badge">Preview</span><div class="spacer"></div><button class="iconbtn" id="closeBase" aria-label="Close Base preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="bp-body">
+   <section class="bp-hero">
+    <h2>Your gaming PC, turned into a private AI server.</h2>
+    <p>Plug the Base drive into a spare PC and it boots <b>BaseOS</b>: it reads the graphics card and memory, picks the strongest model that fits, and serves it only to your key. Your memory never moves in. The key stays the only thing that can read it.</p>
+    <svg class="bp-diagram" viewBox="0 0 700 150" role="img" aria-label="Your key unlocks your laptop or phone, which talks to your Base over an encrypted link">
+     <defs><marker id="bpArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0066CC"/></marker></defs>
+     <g font-family="-apple-system, Segoe UI, Inter, sans-serif" text-anchor="middle">
+      <rect x="20" y="30" width="170" height="86" rx="14" fill="#EAF2FC" stroke="#0066CC" stroke-opacity=".35"/>
+      <circle cx="52" cy="73" r="17" fill="#fff" stroke="#0066CC" stroke-width="2"/><circle cx="52" cy="73" r="6" fill="none" stroke="#0066CC" stroke-width="2"/>
+      <text x="132" y="68" font-size="15" font-weight="600" fill="#1D1D1F">Key</text><text x="132" y="88" font-size="12" fill="#3A3A3C">memory + identity</text>
+      <rect x="265" y="30" width="170" height="86" rx="14" fill="#fff" stroke="#C7C7CC"/>
+      <text x="350" y="68" font-size="15" font-weight="600" fill="#1D1D1F">Laptop / phone</text><text x="350" y="88" font-size="12" fill="#3A3A3C">just a screen</text>
+      <rect x="510" y="30" width="170" height="86" rx="14" fill="#1D1D1F"/>
+      <text x="595" y="68" font-size="15" font-weight="600" fill="#fff">Base</text><text x="595" y="88" font-size="12" fill="#C7C7CC">GPU · big models · 24/7</text>
+      <line x1="194" y1="73" x2="259" y2="73" stroke="#0066CC" stroke-width="2" marker-end="url(#bpArr)"/>
+      <line x1="441" y1="73" x2="504" y2="73" stroke="#0066CC" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#bpArr)" marker-end="url(#bpArr)"/>
+      <text x="226" y="132" font-size="11.5" fill="#6E6E73">unlocks</text><text x="472" y="132" font-size="11.5" fill="#6E6E73">encrypted link</text>
+     </g>
+    </svg>
+   </section>
+
+   <section class="bp-sec">
+    <h4>What it could look like · example</h4>
+    <div class="bp-status">
+     <div class="row1"><div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><circle cx="12" cy="16.5" r="1.2"/></svg></div>
+      <div><div class="name">Living-room PC</div><div class="sub">Paired with this key · BaseOS</div></div><span class="live">Example</span></div>
+     <div class="bp-kv">
+      <div><b>RTX 4070 · 12 GB</b><span>Graphics card found</span></div>
+      <div><b>64 GB RAM</b><span>System memory found</span></div>
+      <div><b>Qwen3 30B-A3B</b><span>Model BaseOS picked</span></div>
+     </div>
+    </div>
+    <div class="bp-note">Sample values to show the idea. Nothing is connected.</div>
+   </section>
+
+   <section class="bp-sec">
+    <h4>This key on a laptop vs. with a Base</h4>
+    <table class="bp-table">
+     <tr><th></th><th>Key on this laptop</th><th class="plus">Key + Base</th></tr>
+     <tr><td>Model</td><td>4B, runs on the laptop</td><td class="plus">14B–30B class, 100B-class on a PC with 64 GB RAM</td></tr>
+     <tr><td>First words</td><td>~5–6 s (measured)</td><td class="plus">~1 s (target)</td></tr>
+     <tr><td>When the key is away</td><td>Locked, nothing runs</td><td class="plus">Watchers you approved keep going; results wait for your key</td></tr>
+     <tr><td>Phone</td><td>—</td><td class="plus">Enclave app: tap the key, then ask</td></tr>
+     <tr><td>Tools</td><td>Files, calendar</td><td class="plus">+ email drafts, Home Assistant, web search, more</td></tr>
+     <tr><td>Without internet</td><td>Works</td><td class="plus">Key falls back to its own small model</td></tr>
+    </table>
+    <div class="bp-note">Base numbers are targets until we benchmark them.</div>
+   </section>
+
+   <section class="bp-sec">
+    <h4>How the Base helps your key</h4>
+    <div class="bp-grid">
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg></div><b>The key stays in charge</b><p>Your memory lives on the key. The Base keeps only a locked backup it can't open on its own.</p></div>
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></div><b>Borrowed muscle</b><p>The key brings who you are. The Base brings the GPU. Smarter answers, a lot faster.</p></div>
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><b>Your phone, too</b><p>Tap the key on your phone and keep talking. Changes land in an inbox until the key syncs.</p></div>
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b>Works while you sleep</b><p>Recovery checks and calendar clashes: only the watchers you approved with your PIN.</p></div>
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Picks the right model</b><p>BaseOS reads the graphics card and memory and chooses the best model that fits.</p></div>
+     <div class="bp-tile"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div><b>Unplug = nothing to steal</b><p>Take the key away and the Base holds nothing readable. Payments, deletes and messages still need you.</p></div>
+    </div>
+   </section>
+
+   <section class="bp-sec">
+    <h4>Setting it up</h4>
+    <ol class="bp-steps">
+     <li><b>Plug in the drive</b>Into a spare or old gaming PC. Windows stays untouched.</li>
+     <li><b>BaseOS starts</b>It checks the hardware and loads the best model.</li>
+     <li><b>Pair your key</b>Plug in or tap your key once. From then on, only it can use the Base.</li>
+    </ol>
+   </section>
+
+   <div class="bp-foot"><button class="btnp" disabled aria-disabled="true">Pair a Base</button><span>Enclave Base is in development. This screen is a preview.</span></div>
+  </div>
+ </div>
+</div>
+
+<aside class="drawer" id="settingsDrawer" aria-label="Settings">
+  <div class="head"><h3>Settings</h3><div class="spacer"></div><button class="iconbtn" id="closeSettings" aria-label="Close settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sbody">
+    <div class="sect"><b>Model</b><span class="meta" id="setModel">…</span></div>
+    <div class="setting"><button type="button" class="plainbtn" id="setModelBtn">Change or download a model</button></div>
+    <div class="sect"><b>Ideas</b><span class="meta">The “For you” panel</span></div>
+    <div class="setting">
+      <label class="row2"><span>Look for new ideas</span><select id="prefCheck"></select></label>
+      <label class="row2"><span>Show ideas as Windows pop-ups</span><input type="checkbox" id="prefPopups"></label>
+      <label class="row2"><span>A rough night is under</span><span class="numpref"><input type="number" id="prefSleep" min="4" max="8" step="0.5" inputmode="decimal" aria-label="Rough night: hours of sleep"> h</span></label>
+      <label class="row2"><span>An early meeting starts before</span><span class="numpref"><input type="number" id="prefEarly" min="7" max="12" step="1" inputmode="numeric" aria-label="Early meeting: hour"> :00</span></label>
+      <label class="row2 hidden" id="prefHomeRow"><span>Home for the weather (lat, lon)</span><input type="text" id="prefHome" placeholder="52.37, 4.90" size="12" autocomplete="off"></label>
+      <div class="meta" id="prefMsg"></div>
+    </div>
+    <div class="sect"><b>Security</b><span class="meta">Off by default</span></div>
+  <div class="setting" id="pinSetting">
+    <div class="meta">Ask for my PIN before:</div>
+    <div id="pinKinds"></div>
+    <div class="off hidden" id="pinSensOff"><input type="password" inputmode="numeric" autocomplete="off" id="pinSensPin" placeholder="PIN to turn this off" aria-label="PIN"><button type="button" id="pinSensOk">Turn off</button></div>
+    <div class="meta pinerr" id="pinSensMsg"></div>
+  </div>
+    <div class="sect"><b>PIN &amp; recovery code</b><span class="meta" id="secState"></span></div>
+    <div class="setting" id="secSetting">
+      <div class="secbtns">
+        <button type="button" class="plainbtn" id="secPinBtn">Change PIN</button>
+        <button type="button" class="plainbtn" id="secCodeBtn">Make a new recovery code</button>
+        <button type="button" class="plainbtn" id="secRotateBtn">Rotate vault key</button>
+      </div>
+      <form class="rulecard hidden" id="secCard">
+        <div class="meta" id="secWhat"></div>
+        <input type="password" inputmode="numeric" autocomplete="off" id="secPin" placeholder="Your PIN" aria-label="Your PIN">
+        <input type="password" inputmode="numeric" autocomplete="off" id="secNew" class="hidden" placeholder="New PIN (4 or more)" aria-label="New PIN">
+        <input type="password" inputmode="numeric" autocomplete="off" id="secRepeat" class="hidden" placeholder="New PIN again" aria-label="New PIN again">
+        <div class="acts"><button type="submit" id="secOk">OK</button><button type="button" class="plain" id="secCancel">Cancel</button></div>
+      </form>
+      <div class="secwords hidden" id="secWords" aria-live="polite">
+        <div class="meta">Your new recovery code. Write these 24 words on paper, in order, and keep the paper somewhere safe. They are shown only now. Your old code no longer works.</div>
+        <ol id="secWordList"></ol>
+        <button type="button" class="plainbtn" id="secWordsDone">I wrote them down</button>
+      </div>
+      <div class="meta pinerr" id="secMsg" role="status"></div>
+    </div>
+    <div class="sect"><b>Phone</b><span class="meta">Same Wi-Fi only; nothing leaves your network</span></div>
+    <div class="setting">
+      <button type="button" class="plainbtn" id="pairBtn">Pair phone</button>
+      <div class="hidden" id="pairBox">
+        <div class="meta">On your phone, open Enclave → Scan to pair, or type:</div>
+        <div class="pairrow"><span>Code</span><b id="pairCode"></b></div>
+        <div class="pairrow"><span>Laptop</span><span id="pairAddr"></span></div>
+        <div class="pairrow"><span>Fingerprint</span><span class="pairfp" id="pairFp"></span></div>
+        <canvas id="pairQr" class="pairqr" width="0" height="0" role="img" aria-label="QR code for pairing"></canvas>
+        <div class="meta" id="pairFirewall">Windows may ask whether Enclave can use your network. Choose <b>Private networks</b> and Allow: that lets your phone reach this laptop on your home Wi-Fi only. Enclave only listens while a code is shown or a phone is paired, and stops when you lock.</div>
+      </div>
+      <div class="meta" id="pairMsg"></div>
+    </div>
+    <div class="sect"><b>What went out</b><span class="meta">Every place Enclave reached this session; never what it sent</span></div>
+    <div class="setting"><ul class="netlog" id="netlog"></ul></div>
+    <div class="sect"><b>Agent log</b><span class="meta">What I changed and what you allowed; kept in the vault, newest 200</span></div>
+    <div class="setting">
+      <ul class="netlog actlog" id="actlog"></ul>
+      <button type="button" class="plainbtn" id="actClear">Clear log</button>
+      <div class="hidden" id="actClearBox">
+        <input type="password" inputmode="numeric" autocomplete="off" id="actPin" placeholder="Your PIN" aria-label="PIN">
+        <div class="acts"><button type="button" id="actClearOk">Clear</button><button type="button" class="plain" id="actClearNo">Cancel</button></div>
+      </div>
+      <div class="meta pinerr" id="actMsg" role="status"></div>
+    </div>
+    <div class="sect"><b>What I remember</b><span class="meta">Things you told me; fix or remove anything</span></div>
+    <div class="mems" id="mems"></div>
+    <div class="sect"><b>Enclave</b><span class="meta" id="quitNote">Closing the window locks it and keeps it running</span></div>
+    <div class="setting hidden" id="autoRow">
+      <label class="row2"><span>Open Enclave when this key is plugged in</span><input type="checkbox" id="prefAutostart"></label>
+      <div class="meta" id="autoMsg"></div>
+    </div>
+    <div class="setting quitrow">
+      <button type="button" class="plainbtn hidden" id="ejectBtn">Eject key</button>
+      <button type="button" class="plainbtn" id="quitBtn">Quit Enclave</button>
+    </div>
+  </div>
+</aside>
+<div id="stopped" class="center hidden"><div class="card"><h1 id="stoppedTitle">Enclave has stopped</h1><p class="sub" id="stoppedSub"></p></div></div>
+
+<aside class="drawer" id="drawer" aria-label="Developer tools">
+  <div class="head"><h3>Developer tools</h3><span class="bp-badge">Testing</span><div class="spacer"></div><button class="iconbtn" id="closeDrawer" aria-label="Close developer tools"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sbody">
+    <div class="sect"><b>Add a memory by hand</b></div>
+  <form class="add" id="addForm"><label for="addInput" class="hidden">Add a memory</label><input id="addInput" placeholder="Add something to remember"><button type="submit">Add</button></form>
+  <div class="rules" id="rulesBox">
+    <div class="sect"><b>Rules</b><span class="meta">Things I do for you without asking</span></div>
+    <div class="list" id="rulesList"></div>
+    <form id="ruleForm"><label for="ruleInput" class="hidden">New rule</label><input id="ruleInput" placeholder="e.g. if I sleep under 6h, block my first hour" autocomplete="off"><button type="submit">Check</button></form>
+    <div class="meta pinerr" id="ruleMsg"></div>
+    <div class="rulecard hidden" id="rulePreview">
+      <div id="ruleSummary"></div>
+      <input type="password" inputmode="numeric" autocomplete="off" id="rulePin" class="hidden" placeholder="Your PIN" aria-label="PIN">
+      <div class="acts"><button type="button" id="ruleSave">Save rule</button><button type="button" class="plain" id="ruleCancel">Cancel</button></div>
+    </div>
+  </div>
+    <div class="sect"><b>Why no idea?</b><span class="meta">Each step of “short night → move tomorrow’s early meeting”</span></div>
+    <div class="setting"><button type="button" class="plainbtn" id="storyBtn">Why no idea?</button><ol class="story" id="storyList"></ol><div class="meta" id="storyMsg"></div></div>
+    <div class="sect"><b>Demo</b><span class="meta">Made-up data in its own folder (PIN 1234); your real vault is not touched</span></div>
+    <div class="setting"><button type="button" class="plainbtn" id="demoStart">Start demo</button> <button type="button" class="plainbtn hidden" id="demoExit">Leave demo</button><div class="meta" id="demoMsg"></div></div>
+    <div class="sect"><b>Pop-ups</b></div>
+    <div class="setting"><button type="button" class="plainbtn" id="popTest">Test a pop-up (top idea, in 5 s)</button><div class="meta" id="popNote2"></div></div>
+  </div>
+</aside>
+
+<aside class="drawer" id="modelsDrawer" aria-label="Models">
+  <div class="head"><h3>Models</h3><div class="spacer"></div><button class="iconbtn" id="closeModels" aria-label="Close models"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="msearch">
+    <input id="modelSearch" type="search" placeholder="Search models" aria-label="Search models" autocomplete="off">
+    <button type="button" class="addcustom" id="addCustomBtn" aria-expanded="false" aria-controls="customForm">+ Custom model</button>
+  </div>
+  <form class="mcustom hidden" id="customForm">
+    <div class="row"><input id="customInput" placeholder="e.g. llama3.2:3b" aria-label="Ollama model name" autocomplete="off" spellcheck="false"><button type="submit">Download</button></div>
+    <div class="meta pinerr" id="customMsg"></div>
+  </form>
+  <div class="models" id="models"></div>
+</aside>
+
+<script>
+(() => {
+  const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  history.replaceState(null, "", "/");               // keep the token out of sight
+  const $ = (id) => document.getElementById(id);
+  const screens = ["unlock", "recover", "words", "rotate", "loading", "locked", "app"];
+  const show = (name) => screens.forEach((s) => $(s).classList.toggle("hidden", s !== name));
+  let busy = false, useTools = false;
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "X-Enclave-Token": token, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    return data;
+  }
+
+  // heartbeat: only a fallback (Enclave watches the window itself); never locks while you're in another app
+  // the ping also says when the ideas changed (e.g. the phone sent today's health, task 52)
+  let ideasRev = null;
+  function ping() {
+    api("/api/ping", {}).then((r) => {
+      if (r && typeof r.ideas === "number") {
+        if (ideasRev !== null && r.ideas !== ideasRev && !$("app").classList.contains("hidden")) loadIdeas();
+        ideasRev = r.ideas;
+      }
+    }).catch(() => {});
+  }
+  setInterval(ping, 3000);
+  ping();
+
+  const h = new Date().getHours();
+  $("greeting").textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+
+  // ---------- start
+  // The PIN screen, set up for a new vault ("Create vault") or an existing one (with
+  // "Forgot your PIN?"). Used by boot, Lock and leaving the demo, so the text never goes stale.
+  function pinScreen(first) {
+    firstRun = first;
+    $("unlockSub").textContent = first
+      ? "Create a PIN to protect your memory. Next you’ll get a recovery code on paper, in case you forget it."
+      : "Your private AI, on a key.";
+    $("unlockBtn").textContent = first ? "Create vault" : "Unlock";
+    $("forgotPin").classList.toggle("hidden", first);
+    show("unlock");
+    $("pin").focus();
+  }
+
+  async function boot() {
+    const st = await api("/api/state");
+    $("unlockEject").classList.toggle("hidden", !st.on_key);   // also for the PIN screen after Lock
+    if (st.locked) {
+      pinScreen(!!st.first_run);
+    } else {
+      afterUnlock(st);
+    }
+  }
+
+  $("unlockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("unlockErr").textContent = "";
+    $("unlockBtn").disabled = true;
+    try {
+      const pin = $("pin").value;
+      const st = await api("/api/unlock", { pin });
+      $("pin").value = "";
+      if (firstRun) {                    // new vault: make the recovery code and show it once
+        firstRun = false;
+        let r = null;
+        try { r = await api("/api/recovery/new", { pin }); } catch (_) { /* old format etc.: skip */ }
+        if (r && r.words) { showWords(r.words, () => afterUnlock(st)); return; }
+      }
+      afterUnlock(st);
+    } catch (err) {
+      $("unlockErr").textContent = err.message;
+      $("pin").select();
+    } finally {
+      $("unlockBtn").disabled = false;
+    }
+  });
+
+  // ---------- recovery code, unlock side (task 6b-2b, docs/RECOVERY_KEY.md)
+  // The words live only in this window's memory while a card is open; no copy or print button
+  // (the clipboard and the print spooler are on the host PC). Cleared when the card closes.
+  let firstRun = false;
+  function showWords(words, done) {
+    const list = $("wordList");
+    list.replaceChildren(...words.map((w) => { const li = document.createElement("li"); li.textContent = w; return li; }));
+    const a = Math.floor(Math.random() * 12), b = 12 + Math.floor(Math.random() * 12);   // two different words
+    $("askLabelA").textContent = `Word ${a + 1}`; $("askLabelB").textContent = `Word ${b + 1}`;
+    $("askA").value = $("askB").value = ""; $("wordsDone").checked = false;
+    $("wordsOk").disabled = true; $("wordsErr").textContent = "";
+    const same = (typed, w) => { const t = typed.trim().toLowerCase(); return t === w || (t.length >= 4 && w.startsWith(t)); };
+    $("wordsDone").onchange = () => { $("wordsOk").disabled = !$("wordsDone").checked; };
+    $("wordsOk").onclick = () => {
+      if (!same($("askA").value, words[a]) || !same($("askB").value, words[b])) {
+        $("wordsErr").textContent = "Those words don't match. Check your paper and try again.";
+        return;
+      }
+      list.replaceChildren(); $("askA").value = $("askB").value = "";
+      words.fill(""); words = null;                    // forget them
+      done();
+    };
+    show("words");
+    $("wordsDone").focus();
+  }
+  $("wordList").addEventListener("copy", (e) => e.preventDefault());
+
+  $("forgotPin").onclick = () => {
+    $("recErr").textContent = ""; $("recWords").value = ""; $("recPin").value = "";
+    show("recover"); $("recWords").focus();
+  };
+  $("recBack").onclick = () => {
+    $("recWords").value = ""; $("recPin").value = "";
+    show("unlock"); $("pin").focus();
+  };
+  $("recoverForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("recErr").textContent = "";
+    const words = $("recWords").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length !== 24) {
+      $("recErr").textContent = `That's ${words.length} word${words.length === 1 ? "" : "s"}; the code has 24.`;
+      return;
+    }
+    const pin = $("recPin").value;
+    $("recBtn").disabled = true;
+    try {
+      const st = await api("/api/recover", { words: words.join(" "), pin });
+      $("recWords").value = ""; $("recPin").value = "";
+      offerRotate(st, pin, words);
+    } catch (err) {
+      $("recErr").textContent = err.message;
+    } finally {
+      $("recBtn").disabled = false;
+    }
+  });
+
+  function offerRotate(st, pin, words) {
+    $("rotateErr").textContent = "";
+    const finish = () => { if (words) words.fill(""); words = null; pin = ""; afterUnlock(st); };
+    $("rotateSkip").onclick = finish;
+    $("rotateBtn").onclick = async () => {
+      $("rotateErr").textContent = ""; $("rotateBtn").disabled = true;
+      $("rotateBtn").textContent = "Working…";
+      try {
+        // with the words the same code keeps working; without them a new code comes back
+        const r = await api("/api/vault/rotate", words ? { pin, words: words.join(" ") } : { pin });
+        if (r.words) showWords(r.words, finish); else finish();
+      } catch (err) {
+        $("rotateErr").textContent = err.message;
+      } finally {
+        $("rotateBtn").disabled = false; $("rotateBtn").textContent = "Make old copies useless";
+      }
+    };
+    $("rotateNewCode").onclick = async () => {
+      $("rotateErr").textContent = "";
+      try {
+        const r = await api("/api/recovery/new", { pin });   // the old code stops working
+        if (words) words.fill(""); words = null;
+        showWords(r.words, () => offerRotate(st, pin, null));
+      } catch (err) { $("rotateErr").textContent = err.message; }
+    };
+    $("rotateNewCode").classList.toggle("hidden", !words);
+    show("rotate");
+  }
+
+  $("showPin").onclick = () => {
+    const f = $("pin"), shown = f.type === "text";
+    f.type = shown ? "password" : "text";
+    $("showPin").textContent = shown ? "Show" : "Hide";
+    f.focus();
+  };
+
+  function showDemo(on) {   // task 44: small label while the demo data folder is open
+    $("demoTag").classList.toggle("hidden", !on);
+    $("demoStart").textContent = on ? "Reset demo" : "Start demo";
+    $("demoExit").classList.toggle("hidden", !on);
+  }
+  async function afterUnlock(st) {
+    showDemo(!!st.demo);
+    const model = (st.model || "local model").split(":")[0];
+    $("modelLine").textContent = `Private · ${model} on this computer`;
+    setModelName(st.model);
+    api("/api/models").then((r) => { for (const m of r.models) modelNames[m.id] = m.family; setModelName(r.current); }).catch(() => {});
+    if (!st.chat_ready) {
+      show("loading");
+      while (!(st = await api("/api/state")).chat_ready) await new Promise((r) => setTimeout(r, 700));
+    }
+    show("app");
+    loadChats();
+    loadIdeas();
+    if (st.warmup_secs != null) $("lastTiming").textContent = `Ready in ${Math.round(st.warmup_secs)} s · Enclave can make mistakes. Check anything important.`;
+    $("input").focus();
+  }
+
+  // Always Auto (Sam): Enclave decides itself when it needs files or calendar.
+
+  // ---------- rendering
+  const msgs = $("msgs"), chat = $("chat"), input = $("input");
+  const scroll = () => { chat.scrollTop = chat.scrollHeight; };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  function md(text) {   // small, safe markdown: headings, bullet/number lists, bold, code, paragraphs
+    const out = []; let list = null, para = [];
+    const flushPara = () => { if (para.length) { out.push(`<p>${para.map(inline).join("<br>")}</p>`); para = []; } };
+    const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.tag}>`); list = null; } };
+    for (const raw of text.split("\n")) {
+      const line = raw.trimEnd();
+      let m;
+      if (!line.trim()) { flushPara(); flushList(); continue; }
+      if ((m = line.match(/^#{1,4}\s+(.*)/))) { flushPara(); flushList(); out.push(`<h3>${inline(m[1])}</h3>`); continue; }
+      if ((m = line.match(/^\s*[-*•]\s+(.*)/)) || (m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+        flushPara();
+        const tag = /^\s*\d/.test(line) ? "ol" : "ul";
+        if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+        list.items.push(m[1]); continue;
+      }
+      flushList(); para.push(line);
+    }
+    flushPara(); flushList();
+    return out.join("");
+  }
+
+  function hideWelcome() { $("welcome")?.remove(); }
+  const welcomeTpl = $("welcome").cloneNode(true);   // to bring the start screen back
+  function resetChat() {   // fresh conversation in place (a reload would lose the session token)
+    const w = welcomeTpl.cloneNode(true);
+    w.querySelectorAll(".chip").forEach((c) => (c.onclick = () => send(c.dataset.prompt)));
+    msgs.replaceChildren(w);
+    const hr = new Date().getHours();
+    w.querySelector("#greeting").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    input.value = "";
+    $("sendBtn").disabled = true;
+  }
+
+  function userMsg(text) {
+    hideWelcome();
+    const row = document.createElement("div");
+    row.className = "user";
+    const b = document.createElement("div");
+    b.className = "bubble";
+    b.textContent = text;
+    row.appendChild(b);
+    msgs.appendChild(row);
+    scroll();
+  }
+
+  function botMsg() {
+    const wrap = document.createElement("div");
+    wrap.className = "bot";
+    const status = document.createElement("div");
+    status.className = "status";
+    status.innerHTML = `<span class="spin"></span><span>${useTools ? "Checking your files and calendar…" : "Thinking…"}</span>`;
+    const answer = document.createElement("div");
+    answer.className = "answer";
+    wrap.append(status, answer);
+    msgs.appendChild(wrap);
+    scroll();
+    return { wrap, status, answer };
+  }
+
+  // Plain-language line for an approval card instead of raw tool arguments.
+  function when(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return String(iso || "");
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 864e5);
+    const day = days === 0 ? "today" : days === 1 ? "tomorrow" : days === -1 ? "yesterday"
+      : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+    return `${day} at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function describeCall(tool, a) {
+    a = a || {};
+    const q = (x) => `“${esc(String(x ?? ""))}”`;
+    switch (tool) {
+      case "add_event": return `Add ${q(a.title)} ${esc(when(a.start))}` + (a.duration_minutes ? ` for ${esc(a.duration_minutes)} min` : "") + ".";
+      case "add_events": {                         // task 32: several blocks in one change
+        const evs = Array.isArray(a.events) ? a.events : [];
+        if (!evs.length) return null;
+        const mins = evs[0].duration_minutes ? ` for ${esc(evs[0].duration_minutes)} min each` : "";
+        return `Add ${q(evs[0].title)} ${evs.map((e) => esc(when(e.start))).join(", ")}${mins}.`;
+      }
+      case "move_event": return `Move ${q(a.title_or_id)} to ${esc(when(a.new_start))}.`;
+      case "change_event": return `Change ${q(a.title_or_id)}` + (a.new_title ? ` to ${q(a.new_title)}` : "") + (a.duration_minutes ? `, ${esc(a.duration_minutes)} min` : "") + ".";
+      case "delete_event": return `Delete ${q(a.title_or_id)} from your calendar.`;
+      case "set_activity": {
+        const brk = a.break_minutes ? ` Suggest a break after ${a.break_minutes} min of work.` : "";
+        if (a.on === false) return "Stop noticing your work and breaks." + brk;
+        if (a.on) return "Notice your work and breaks: app minutes only, kept on your key." + brk;
+        return brk.trim() || "Change how Enclave notices your work and breaks.";
+      }
+      case "name_this_place": return `Call this Wi-Fi network ${q(a.label)}.`;
+      case "write_file": return `Save the file ${q(a.path)}.`;
+      case "new_note": return `Make the note ${q(a.path)} (an existing file is never changed).`;
+      case "mail_draft": return `Save a draft to ${q(a.to)}, subject ${q(a.subject)}, in your Drafts folder. <b>Nothing is sent</b>: you send it yourself from your mail app.<br><span class="meta">${esc(String(a.body ?? "").slice(0, 400))}</span>`;
+      default: return null;
+    }
+  }
+
+  // Task 79: an Allow card nobody answered in time counts as Don't allow. Grey it and say so,
+  // so it doesn't look like Allow is broken. A late tap gets the same text from the server (410).
+  const EXPIRED = "Timed out after 5 min — nothing changed. Ask again if you still want it.";
+  function expireCard(id) {
+    const card = [...document.querySelectorAll(".approve")].find((c) => c.dataset.id === String(id));
+    if (!card || card.classList.contains("expired")) return;
+    card.classList.add("expired");
+    card.querySelectorAll(".pick input").forEach((b) => (b.disabled = true));
+    card.querySelector(".pinask")?.remove();
+    const row = card.querySelector(".row");
+    if (row) { row.replaceChildren(); const m = document.createElement("span"); m.className = "meta"; m.textContent = EXPIRED; row.append(m); }
+  }
+
+  function approvalCard(ev, wrap, before) {
+    const card = document.createElement("div");
+    card.className = "approve";
+    card.dataset.id = ev.id;
+    const names = { write_file: "save a file", new_note: "make a note", add_event: "add a calendar event", add_events: "add calendar events",
+                    move_event: "move a calendar event", change_event: "change a calendar event",
+                    delete_event: "delete a calendar event", set_activity: "change laptop activity",
+                    name_this_place: "name this place", mail_draft: "save an email draft" };
+    const plain = (it) => {                          // one plain sentence, or the raw arguments
+      const line = describeCall(it.tool, it.label ? { ...it.args, title_or_id: it.label } : it.args);
+      return line || `<b>${esc(names[it.tool] || it.tool)}</b> <code>${esc(JSON.stringify(it.args))}</code>`;
+    };
+    const where = (it) => it.where ? `<div class="where meta">${esc(it.where)}</div>` : "";   // task 80
+    const list = Array.isArray(ev.items);            // task 48: several changes, one tick box each
+    const body = list
+      ? `<div class="q">Enclave wants to make <b>${ev.items.length} changes</b>. Untick any you don’t want, then Allow.</div>
+         <div class="what">${ev.items.map((it, i) => `<label class="pick"><input type="checkbox" checked data-i="${i}"><span>${plain(it)}${it.pin ? ' <span class="meta">(PIN)</span>' : ""}${where(it)}</span></label>`).join("")}</div>`
+      : (() => { const line = describeCall(ev.tool, ev.label ? { ...ev.args, title_or_id: ev.label } : ev.args);
+          return `<div class="q">Enclave wants to <b>${esc(names[ev.tool] || ev.tool)}</b>. Allow?</div>
+          ${line ? `<div class="what">${line}${where(ev)}</div>` : `<pre>${esc(JSON.stringify(ev.args, null, 2))}</pre>${where(ev)}`}`; })();
+    card.innerHTML = `${body}
+      ${ev.pin ? `<div class="pinask"><input type="password" inputmode="numeric" autocomplete="off" placeholder="Enter your PIN to allow" aria-label="PIN"><div class="pinerr meta"></div></div>` : ""}
+      <div class="row"><button class="yes">Allow</button><button class="no">Don’t allow</button></div>`;
+    const pinBox = card.querySelector(".pinask input");
+    const decide = async (ok) => {
+      const body = { id: ev.id, ok };
+      let needPin = !!pinBox;
+      if (list) {
+        const boxes = [...card.querySelectorAll(".pick input")];
+        body.picks = boxes.filter((b) => b.checked).map((b) => +b.dataset.i);
+        if (ok && !body.picks.length) ok = body.ok = false;   // nothing ticked = Don't allow
+        needPin = needPin && body.picks.some((i) => ev.items[i].pin);
+      }
+      if (ok && needPin) {
+        if (!pinBox.value) { pinBox.focus(); return; }
+        body.pin = pinBox.value;
+      }
+      try {
+        await api("/api/approve", body);
+      } catch (e) {
+        if (/timed out/.test(e.message)) { expireCard(ev.id); return; }   // task 79: too late
+        if (pinBox && ok) {                       // wrong PIN: stay on the card and try again
+          pinBox.value = ""; card.querySelector(".pinerr").textContent = e.message;
+          if (/Too many/.test(e.message)) card.querySelector(".row").innerHTML = `<span class="meta">Not allowed</span>`;
+          return;
+        }
+      }
+      card.querySelectorAll(".pick input").forEach((b) => (b.disabled = true));
+      card.querySelector(".row").innerHTML = `<span class="meta">${!ok ? "Not allowed" : list ? `Allowed ${body.picks.length} of ${ev.items.length}` : "Allowed"}</span>`;
+      if (pinBox) card.querySelector(".pinask").remove();
+    };
+    card.querySelector(".yes").onclick = () => decide(true);
+    card.querySelector(".no").onclick = () => decide(false);
+    if (pinBox) pinBox.addEventListener("keydown", (e) => { if (e.key === "Enter") decide(true); });
+    wrap.insertBefore(card, before);
+    scroll();
+  }
+
+  function footerRow(wrap, ev, text) {
+    if ((ev.actions || []).length) {
+      const log = document.createElement("div");
+      log.className = "actionlog";
+      for (const a of ev.actions) {
+        const d = document.createElement("div");
+        d.className = "act";
+        d.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E6B3A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>${esc(a.tool.replace(/_/g, " "))}</b><span>${esc(String(a.result).slice(0, 90))}</span>`;
+        log.appendChild(d);
+      }
+      wrap.appendChild(log);
+    }
+    const row = document.createElement("div");
+    row.className = "row";
+    const copy = document.createElement("button");
+    copy.className = "btn";
+    copy.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>Copy`;
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(text); copy.lastChild.textContent = "Copied"; } catch (e) { copy.lastChild.textContent = "Couldn’t copy"; }
+      setTimeout(() => (copy.lastChild.textContent = "Copy"), 1500);
+    };
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    // engine timer (K2): time to first words + words/s, next to the engine that answered
+    const when = ev.first != null ? ` · ${ev.first} s` : ev.secs != null ? ` · ${ev.secs} s` : "";
+    const speed = ev.wps != null ? ` · ${ev.wps} words/s` : "";
+    const name = ev.engine || (engine ? (engine.engine === "cloud" ? engine.cloud.label : "on this laptop") : "");
+    meta.textContent = `${ev.mode === "agent" ? "Used tools" : ev.mode === "memory" ? "Saved to memory" : "Chat"}${when}${speed}${name ? ` · ${name}` : ""}`;
+    meta.title = ev.first != null ? `First words after ${ev.first} s, whole answer in ${ev.secs} s.` : "";
+    row.append(copy, meta);
+    wrap.appendChild(row);
+  }
+
+  async function send(text) {
+    text = (text || "").trim();
+    if (!text || busy) return;
+    if (viewing != null) {                 // reading an old chat: continue that one
+      const id = viewing; await openChat(id);
+      if (viewing != null || busy) return;
+    }
+    busy = true; stopMode(true);
+    userMsg(text);
+    input.value = ""; autosize();
+    const { wrap, status, answer } = botMsg();
+    let got = "";
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "X-Enclave-Token": token, "Content-Type": "application/json" },
+        body: JSON.stringify({ text, agent: useTools }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong.");
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === "token") {
+            status.classList.add("hidden");
+            got += ev.text;
+            answer.classList.add("streaming");
+            answer.innerHTML = esc(got) + '<span class="caret" aria-hidden="true"></span>';
+            scroll();
+          } else if (ev.type === "reset") {
+            got = "";                                     // a made-up "I've done it": wipe it
+            answer.innerHTML = '<span class="caret" aria-hidden="true"></span>';
+          } else if (ev.type === "approve") {
+            if (viewing != null) showLive();      // the OK card must be seen
+            status.querySelector("span:last-child").textContent = "Waiting for your OK…";
+            approvalCard(ev, wrap, answer);
+          } else if (ev.type === "approve_expired") {
+            expireCard(ev.id);
+            status.querySelector("span:last-child").textContent = "Thinking…";
+          } else if (ev.type === "done") {
+            status.remove();
+            answer.classList.remove("streaming");
+            stopMode(false);
+            let final = ev.reply || got || "(no reply)";
+            if (ev.stopped) {                           // task 71: keep the reply so far, grey "(stopped)"
+              final = final.replace(/\s*\(stopped\)\s*$/, "");
+              wrap.querySelectorAll(".approve").forEach((c) => c.remove());   // counted as Don't allow
+            }
+            answer.innerHTML = final ? md(final) : "";
+            if (ev.stopped) {
+              const st = document.createElement("div");
+              st.className = "stopped"; st.textContent = "(stopped)";
+              answer.after(st);
+            }
+            footerRow(wrap, ev, final);
+            if (ev.fallback) {                          // say plainly where the answer came from
+              const note = document.createElement("div");
+              note.className = "meta learned";
+              note.textContent = ev.fallback;
+              wrap.append(note);
+            }
+            if (ev.chat_id != null) { currentChat = ev.chat_id; loadChats(); }
+            loadIdeas();
+            $("lastTiming").textContent = "Enclave can make mistakes. Check anything important.";
+            busy = false; $("sendBtn").disabled = !input.value.trim();   // you can type while ideas refresh
+          } else if (ev.type === "engine") {           // K3: cloud failed, back on the laptop
+            if (engine) { engine.engine = ev.engine; showEngine(); }
+            status.classList.remove("hidden"); status.querySelector("span:last-child").textContent = ev.note;
+          } else if (ev.type === "learned") {          // facts saved from this message
+            const note = document.createElement("div");
+            note.className = "meta learned";
+            note.textContent = "Remembered: " + ev.facts.join(" · ");
+            wrap.append(note);
+            if ($("settingsDrawer").classList.contains("open")) loadMems();
+          } else if (ev.type === "ideas") {
+            loadIdeas();                                  // calendar changed: fresh ideas are ready
+          } else if (ev.type === "error") {
+            throw new Error(ev.message);
+          }
+        }
+      }
+    } catch (err) {
+      status.remove();
+      answer.classList.remove("streaming");
+      answer.innerHTML = `<div class="error-text">Couldn’t answer: ${esc(err.message)}</div>`;
+    } finally {
+      busy = false; stopMode(false); scroll(); input.focus();
+    }
+  }
+
+  // task 71: while a chat turn runs, the send button is a Stop button
+  let chatting = false;
+  const SEND_ICON = $("sendBtn").innerHTML;
+  const STOP_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>';
+  function refreshSend() { $("sendBtn").disabled = chatting ? false : (busy || !input.value.trim()); }
+  function stopMode(on) {
+    chatting = on;
+    const b = $("sendBtn");
+    b.classList.toggle("stop", on);
+    b.innerHTML = on ? STOP_ICON : SEND_ICON;
+    b.setAttribute("aria-label", on ? "Stop" : "Send");
+    b.title = on ? "Stop" : "";
+    refreshSend();
+  }
+  async function stopChat() {
+    $("sendBtn").disabled = true;                 // one tap is enough; the answer ends by itself
+    try { await api("/api/chat/stop", {}); } catch (e) { /* the turn may just have ended */ }
+  }
+
+  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; }
+  input.addEventListener("input", () => { autosize(); if (!chatting) refreshSend(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!chatting) send(input.value); }
+  });
+  $("sendBtn").onclick = () => (chatting ? stopChat() : send(input.value));
+  document.querySelectorAll(".chip").forEach((c) => (c.onclick = () => send(c.dataset.prompt)));
+
+  // "Do it" (task 4e): the server runs the suggestion's own tool call; changes still ask first
+  async function doSuggestion(x, btn, card, url = "/api/suggestion/do") {
+    if (busy) return;
+    busy = true; $("sendBtn").disabled = true;
+    const note = document.createElement("span");
+    note.className = "meta"; note.textContent = "Working…";
+    btn.replaceWith(note);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "X-Enclave-Token": token, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: x.id }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong.");
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === "approve") { note.textContent = "Waiting for your OK…"; approvalCard(ev, card, null); }
+          else if (ev.type === "approve_expired") { note.textContent = "Timed out"; expireCard(ev.id); }
+          else if (ev.type === "done" && ev.read_only) {     // e.g. open notes: show them, keep the button
+            note.replaceWith(btn);
+            card.querySelector(`pre.result[data-for="${CSS.escape(x.id)}"]`)?.remove();
+            const pre = document.createElement("pre");
+            pre.className = "result"; pre.dataset.for = x.id;
+            pre.textContent = String(ev.result);
+            const host = btn.closest("li.idea");
+            if (host) host.append(pre); else btn.closest("li").after(pre);
+          }
+          else if (ev.type === "done" && ev.show) {          // task 35: open the new note
+            note.textContent = "Note made"; x.done = ev.result;
+            const pre = document.createElement("pre");
+            pre.className = "result"; pre.dataset.for = x.id;
+            pre.textContent = String(ev.result);
+            const host = note.closest("li.idea");
+            if (host) host.append(pre); else note.closest("li")?.after(pre);
+          }
+          else if (ev.type === "done") { note.textContent = ev.ok ? String(ev.result).slice(0, 60) : "Not changed"; if (ev.ok) x.done = ev.result; }
+          else if (ev.type === "error") throw new Error(ev.message);
+        }
+      }
+    } catch (e) {
+      note.textContent = `Not changed: ${e.message}`;
+    } finally {
+      busy = false; $("sendBtn").disabled = !input.value.trim();
+      if (url.endsWith("/do_both")) loadIdeas();        // task 74: both cards show what happened
+      if (url === "/api/agentlog/undo") loadActlog();   // task 82: the new entry, button gone
+    }
+  }
+  // ---------- ideas panel (right): suggestions from the proactive check, always visible
+  const ICON = { short_sleep: ["😴", "Sleep"], short_sleep_tomorrow: ["😴", "Sleep"], clash: ["📅", "Calendar"], deadline: ["⏳", "Deadline"],
+                 prep: ["📝", "Prep"], focus: ["🎯", "Focus"], dinner: ["🍽️", "Dinner"], recovery: ["🏃", "Recovery"],
+                 "break": ["☕", "Break"], late_night: ["🌙", "Late night"], activity_setup: ["💻", "This laptop"],
+                 wind_down: ["🛏️", "Wind down"], work_blocks: ["🗓️", "Work blocks"],
+                 follow_up: ["🗒️", "Follow-up"] };
+  const dismissed = new Set();
+  let ideasTimer = null;
+  let swReg = null, currentIdeas = [];
+  const popped = new Set();                          // ideas already seen (kind + text)
+  const ideaKey = (x) => (x.kind || "") + "|" + (x.text || "");
+  function ideasVisible(on) {
+    $("app").classList.toggle("ideas-off", !on);
+    $("ideasBtn").setAttribute("aria-pressed", String(on));
+    try { localStorage.setItem("enclave.ideas", on ? "1" : "0"); } catch (e) {}
+  }
+  (() => { let on = true; try { on = localStorage.getItem("enclave.ideas") !== "0"; } catch (e) {}
+           if (matchMedia("(max-width: 1100px)").matches) on = false; ideasVisible(on); })();
+  $("ideasBtn").onclick = () => ideasVisible($("app").classList.contains("ideas-off"));
+  $("ideasClose").onclick = () => ideasVisible(false);
+  // Once-a-day reminder for vaults without a recovery code (task 6b-2c).
+  function recoveryCard() {
+    const li = document.createElement("li"); li.className = "idea"; li.id = "recNudge";
+    const k = document.createElement("div"); k.className = "k";
+    const i = document.createElement("i"); i.textContent = "🔑"; i.setAttribute("aria-hidden", "true");
+    k.append(i, document.createTextNode("Recovery code"));
+    const t = document.createElement("div"); t.className = "txt";
+    t.textContent = "Create a recovery code: 24 words on paper that let you set a new PIN if you forget yours.";
+    const acts = document.createElement("div"); acts.className = "acts";
+    const go = document.createElement("button"); go.className = "btn go"; go.textContent = "Create one";
+    go.onclick = () => { openSettings(); secStart("code"); };
+    const no = document.createElement("button"); no.className = "dismiss"; no.textContent = "Not today";
+    no.onclick = () => { api("/api/recovery/later", {}).catch(() => {}); li.remove(); };
+    acts.append(go, no); li.append(k, t, acts);
+    $("ideasEmpty").classList.add("hidden");
+    return li;
+  }
+  async function loadIdeas() {
+    let r;
+    try { r = await api("/api/suggestions"); } catch (e) { return; }
+    const list = (r.suggestions || []).filter((x) => !dismissed.has(x.id));
+    currentIdeas = list;
+    renderDone(r.done_for_you || []);
+    const brief = $("ideasBrief");            // task 87: one grey line, built in Python; no buttons
+    brief.textContent = r.brief || "";
+    brief.classList.toggle("hidden", !r.brief);
+    if (r.ready) popNew(list);
+    const box = $("ideasList");
+    box.replaceChildren();
+    $("ideasEmpty").classList.toggle("hidden", list.length > 0 || !r.ready);
+    if (!r.ready) {                         // the check runs right after unlock: look again soon
+      clearTimeout(ideasTimer); ideasTimer = setTimeout(loadIdeas, 3000);
+      if (!list.length) { const li = document.createElement("li"); li.className = "ideas-empty"; li.textContent = "Looking at your day…"; box.append(li); }
+    }
+    for (const x of list) {
+      const li = document.createElement("li"); li.className = "idea";
+      li.dataset.key = ideaKey(x); li._idea = x;
+      const [ic, label] = ICON[x.kind] || ["💡", "Idea"];
+      const k = document.createElement("div"); k.className = "k";
+      const i = document.createElement("i"); i.textContent = ic; i.setAttribute("aria-hidden", "true");
+      k.append(i, document.createTextNode(label));
+      const t = document.createElement("div"); t.className = "txt"; t.textContent = x.text || "";
+      const why = x.why ? document.createElement("div") : null;   // task 73: built in Python, not by the model
+      if (why) { why.className = "why"; why.textContent = x.why; }
+      const acts = document.createElement("div"); acts.className = "acts";
+      if (x.tool && !x.done) {
+        const go = document.createElement("button"); go.className = "btn go"; go.textContent = "Do it";
+        go.onclick = () => doSuggestion(x, go, li);
+        acts.append(go);
+        if (x.do_both) {                                 // task 74: both rough-night changes, one Allow card
+          const both = document.createElement("button"); both.className = "btn"; both.textContent = "Do both";
+          both.title = x.do_both;
+          both.onclick = () => doSuggestion(x, both, li, "/api/suggestion/do_both");
+          acts.append(both);
+        }
+      } else if (x.done) {
+        const d = document.createElement("span"); d.className = "meta"; d.textContent = String(x.done).slice(0, 60); acts.append(d);
+        if (x.move_back) {                               // task 68: undo the move (Allow card first)
+          const back = document.createElement("button"); back.className = "btn"; back.textContent = "Move back";
+          back.title = x.move_back;
+          back.onclick = () => doSuggestion(x, back, li, "/api/suggestion/move_back");
+          acts.append(back);
+        } else if (x.move_back_taken) {
+          const tk = document.createElement("span"); tk.className = "meta"; tk.textContent = x.move_back_taken; acts.append(tk);
+        }
+        if (x.swap_back) {                               // task 76: undo the workout swap (Allow card first)
+          const sw = document.createElement("button"); sw.className = "btn"; sw.textContent = "Swap back";
+          sw.title = x.swap_back;
+          sw.onclick = () => doSuggestion(x, sw, li, "/api/suggestion/swap_back");
+          acts.append(sw);
+        }
+      }
+      if (x.ask) {
+        const ask = document.createElement("button"); ask.className = "btn"; ask.textContent = "Ask about this";
+        ask.onclick = () => { input.value = x.ask; autosize(); refreshSend(); input.focus(); };
+        acts.append(ask);
+      }
+      const no = document.createElement("button"); no.className = "dismiss"; no.textContent = "Dismiss";
+      no.onclick = () => { dismissed.add(x.id); api("/api/suggestion/dismiss", { id: x.id }).catch(() => {}); li.remove(); if (!$("ideasList").querySelector(".idea")) $("ideasEmpty").classList.remove("hidden"); };
+      acts.append(no);
+      li.append(k, t); if (why) li.append(why); li.append(acts);
+      box.append(li);
+    }
+    if (r.recovery_nudge) box.prepend(recoveryCard());
+  }
+  // "Done for you" (task 7d): what a standing rule did today without asking. Read-only:
+  // no undo here (an undo is a new action and needs its own approval task).
+  function renderDone(runs) {
+    const ul = $("doneList");
+    ul.replaceChildren();
+    for (const d of runs) {
+      const li = document.createElement("li");
+      if (d.ok === false) li.className = "fail";
+      const at = document.createElement("span"); at.className = "at";
+      at.textContent = String(d.at || "").split("T")[1] || "";
+      li.append(at, document.createTextNode(d.line || d.result || ""));
+      li.title = d.rule ? "Your rule: " + d.rule : "";
+      ul.append(li);
+    }
+    $("doneBox").classList.toggle("hidden", runs.length === 0);
+  }
+  setInterval(() => { if (!$("app").classList.contains("hidden")) loadIdeas(); }, 5 * 60 * 1000);
+
+  // ---------- pop-ups (task 39): new ideas show as a Windows pop-up while you're in another app.
+  // Buttons: Do it · Talk about it; the pop-up's X = ignore. Clicking brings Enclave back.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").then((r) => { swReg = r; }).catch(() => {});
+  }
+  function popNote(text) {
+    $("popNote").textContent = text || "";
+    $("popNote").classList.toggle("hidden", !text);
+  }
+  function popsAllowed() { return "Notification" in window && Notification.permission === "granted"; }
+  async function popup(x) {
+    if (!popsAllowed()) return false;
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const [ic, label] = ICON[x.kind] || ["💡", "Idea"];
+    const actions = [];
+    if (x.tool && !x.done) actions.push({ action: "do", title: "Do it" });
+    actions.push({ action: "talk", title: "Talk about it" });
+    const tag = "enclave-" + ideaKey(x);
+    await reg.showNotification(`${ic} Enclave · ${label}`, {
+      body: x.text || "", tag, data: { id: x.id, key: ideaKey(x) },
+      actions, requireInteraction: false,            // Windows slides it away after a few seconds
+    });
+    // ...and after POP_SECONDS it's removed from Windows' notification list too (the card stays in "For you")
+    setTimeout(() => closePopup(reg, tag), POP_SECONDS * 1000);
+    return true;
+  }
+  const POP_SECONDS = 60;
+  async function closePopup(reg, tag) {
+    try { (await reg.getNotifications({ tag })).forEach((n) => n.close()); } catch (e) {}
+  }
+  function popNew(list) {
+    const away = document.hidden || !document.hasFocus();
+    for (const x of list) {
+      const k = ideaKey(x);
+      if (popped.has(k) || x.done) continue;
+      popped.add(k);                                 // ideas you saw in the window don't pop later
+      if (away && popupsOn()) popup(x).catch(() => {});
+    }
+  }
+  async function clearPopups() {                     // nothing personal left in Windows' list after Lock
+    try {
+      const reg = swReg || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration());
+      if (reg) (await reg.getNotifications()).forEach((n) => n.close());
+    } catch (e) {}
+  }
+  window.addEventListener("pagehide", clearPopups);
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", async (e) => {
+    const m = e.data || {};
+    if (m.type !== "enclave-popup" || $("app").classList.contains("hidden")) return;
+    ideasVisible(true);
+    await loadIdeas();
+    const data = m.data || {};
+    const li = [...$("ideasList").querySelectorAll("li.idea")].find((el) => el.dataset.key === data.key)
+      || [...$("ideasList").querySelectorAll("li.idea")].find((el) => el._idea && el._idea.id === data.id);
+    if (!li) { popNote("That idea is gone - Enclave's day changed since the pop-up."); return; }
+    li.scrollIntoView({ block: "center" });
+    li.classList.add("flash"); setTimeout(() => li.classList.remove("flash"), 1800);
+    const x = li._idea;
+    if (m.action === "do") {
+      const go = li.querySelector("button.go");
+      if (go) go.click();
+    } else if (m.action === "talk") {
+      input.value = x.ask || `Tell me more about this idea: ${x.text}`;
+      autosize(); refreshSend(); input.focus();
+    }
+  });
+  $("popTest").onclick = async () => {
+    if (!("Notification" in window) || !navigator.serviceWorker) { popNote("This window can't show pop-ups."); return; }
+    if (Notification.permission === "default") await Notification.requestPermission();
+    if (!popsAllowed()) {
+      popNote("Pop-ups are blocked. Turn on notifications for Microsoft Edge in Windows Settings → System → Notifications, then try again.");
+      return;
+    }
+    const x = currentIdeas.find((i) => !i.done) ||
+      { kind: "break", id: "test", text: "Test pop-up: this is how an idea from Enclave looks. Click Talk about it." };
+    popNote("Pop-up in 5 seconds - switch to another window now.");
+    setTimeout(async () => { popNote(""); try { await popup(x); } catch (e) { popNote("Pop-up failed: " + e.message); } }, 5000);
+  };
+
+  // ---------- new chat
+  $("newBtn").onclick = async () => {
+    if (busy) return;
+    try { await api("/api/new", {}); } catch (e) {}
+    currentChat = null;
+    showLive();
+    resetChat();
+    loadChats();
+    $("app").classList.remove("side-open");
+    input.focus();
+  };
+
+  // ---------- chat list (sidebar)
+  // Engine: the laptop's own model, or the optional cloud boost (config "cloud")
+  let engine = null;
+  function showEngine(msg) {
+    const b = $("engineBtn");
+    if (!engine) { b.classList.add("hidden"); return; }
+    b.classList.remove("hidden");
+    const cloud = engine.engine === "cloud";
+    $("engineName").textContent = msg || (cloud ? engine.cloud.label : "Laptop");
+    $("engineDot").style.background = cloud ? "#0066CC" : "";
+    const w = (engine.cloud_warning && !msg) ? engine.cloud_warning : "";   // task 46
+    $("cloudWarnText").textContent = w;
+    $("cloudWarn").classList.toggle("hidden", !w);
+    b.title = cloud ? `Answers come from ${engine.cloud.model} in the cloud. Click to go back to the laptop model.`
+                    : `Answers come from ${engine.key_model} on this laptop.` +
+                      (engine.cloud.ready ? " Click for cloud boost." : " Cloud boost isn't set up.");
+  }
+  async function loadEngine() {
+    try { engine = await api("/api/engine"); } catch (e) { engine = null; }
+    if (!engine) $("cloudWarn").classList.add("hidden");
+    showEngine();
+  }
+  async function switchEngine(to) {
+    if (busy || !engine) return;
+    showEngine(to === "cloud" ? "Connecting…" : "Switching…");
+    try {
+      engine = await api("/api/engine", { engine: to });
+      // task 46: real vault (not demo data) -> ask once before anything goes to the cloud
+      if (engine.needs_ok) {
+        const ok = window.confirm(engine.needs_ok);
+        if (ok) { showEngine("Connecting…"); engine = await api("/api/engine", { engine: to, confirm: true }); }
+      }
+    } catch (e) { $("lastTiming").textContent = e.message; }
+    showEngine();
+  }
+  $("engineBtn").onclick = () => switchEngine(engine && engine.engine === "cloud" ? "key" : "cloud");
+  $("cloudBack").onclick = () => switchEngine("key");
+
+  let currentChat = null, viewing = null;    // viewing = old chat shown read-only while busy
+  function showLive() {
+    viewing = null;
+    $("viewWrap").classList.add("hidden"); msgs.classList.remove("hidden");
+    scroll();
+  }
+  async function viewChat(id) {               // look at another chat while an answer streams
+    if (id === currentChat) { showLive(); loadChats(); return; }
+    let r;
+    try { r = await api("/api/chats/view", { id }); } catch (e) { loadChats(); return; }
+    viewing = id;
+    const box = $("viewMsgs"); box.replaceChildren();
+    for (const m of r.messages) {
+      const row = document.createElement("div"), inner = document.createElement("div");
+      if (m.role === "user") {                    // same look as userMsg / botMsg
+        row.className = "user"; inner.className = "bubble"; inner.textContent = m.content || "";
+      } else {
+        row.className = "bot"; inner.className = "answer"; inner.innerHTML = md(m.content || "");
+      }
+      row.appendChild(inner); box.appendChild(row);
+    }
+    msgs.classList.add("hidden"); $("viewWrap").classList.remove("hidden");
+    chat.scrollTop = 0;
+    $("app").classList.remove("side-open");
+    loadChats();
+  }
+  $("backLive").onclick = () => { showLive(); loadChats(); };
+  async function loadChats() {
+    loadEngine();
+    const box = $("chats");
+    let list = [];
+    try { const r = await api("/api/chats"); list = r.chats; currentChat = r.current; } catch (e) { return; }
+    box.replaceChildren();
+    if (!list.length) { box.innerHTML = '<div class="side-empty">No chats yet.</div>'; return; }
+    for (const c of list) {
+      const row = document.createElement("div");
+      row.className = "chatitem" + (c.id === (viewing ?? currentChat) ? " on" : "");
+      const open = document.createElement("button");
+      open.className = "open"; open.textContent = c.title; open.title = c.title;
+      open.onclick = () => openChat(c.id);
+      const del = document.createElement("button");
+      del.className = "del"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete chat");
+      del.onclick = async () => {
+        if (!del.classList.contains("sure")) {
+          del.classList.add("sure"); del.textContent = "Sure?";
+          setTimeout(() => { del.classList.remove("sure"); del.textContent = "Delete"; }, 2500);
+          return;
+        }
+        try { await api("/api/chats/delete", { id: c.id }); } catch (e) {}
+        if (c.id === currentChat) { currentChat = null; resetChat(); }
+        loadChats();
+      };
+      row.append(open, del);
+      box.appendChild(row);
+    }
+  }
+  async function openChat(id) {
+    if (busy) return viewChat(id);
+    let r;
+    try { r = await api("/api/chats/open", { id }); } catch (e) { loadChats(); return; }
+    currentChat = id;
+    showLive();
+    resetChat();
+    for (const m of r.messages) {
+      if (m.role === "user") { userMsg(m.content); continue; }
+      const { wrap, status, answer } = botMsg();
+      status.remove();
+      answer.innerHTML = md(m.content || "");
+      footerRow(wrap, m, m.content || "");
+    }
+    $("app").classList.remove("side-open");
+    loadChats();
+    input.focus();
+  }
+  $("sideBtn").onclick = (e) => { e.stopPropagation(); $("app").classList.toggle("side-open"); };
+  document.querySelector(".main").addEventListener("click", () => $("app").classList.remove("side-open"));
+
+  // ---------- memory drawer
+  async function loadMems() {
+    const box = $("mems");
+    box.innerHTML = '<div class="meta">Loading…</div>';
+    try {
+      const { memories } = await api("/api/memories");
+      box.innerHTML = memories.length ? "" : '<div class="meta">Nothing yet. Tell me about yourself, or add something below.</div>';
+      for (const m of memories) {
+        const row = document.createElement("div");
+        row.className = "mem";
+        row.innerHTML = `<span>${esc(m.text)}</span><button class="edit">Edit</button><button class="forget">Forget</button>`;
+        row.querySelector(".forget").onclick = async () => { await api("/api/forget", { id: m.id }); loadMems(); };
+        row.querySelector(".edit").onclick = () => editMem(row, m);   // task 57
+        box.appendChild(row);
+      }
+    } catch (err) { box.innerHTML = `<div class="meta">${esc(err.message)}</div>`; }
+  }
+  // Edit a memory in place: the text becomes an input, Enter saves, Esc cancels.
+  function editMem(row, m) {
+    const span = row.querySelector("span");
+    const inp = document.createElement("input");
+    inp.className = "mem-input"; inp.value = m.text; inp.setAttribute("aria-label", "Edit memory");
+    span.replaceWith(inp);
+    row.querySelectorAll("button").forEach(b => b.classList.add("hidden"));
+    inp.focus(); inp.select();
+    let done = false;
+    const cancel = () => { if (!done) { done = true; loadMems(); } };
+    inp.onkeydown = async (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); return; }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const text = inp.value.trim();
+      if (!text) { inp.setCustomValidity("Empty. Use Forget to remove it."); inp.reportValidity(); return; }
+      done = true;
+      let msg = "";
+      try { await api("/api/memory/edit", { id: m.id, text }); }
+      catch (err) { msg = err.message; }
+      await loadMems();
+      if (msg) { const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; $("mems").prepend(d); }
+    };
+    inp.oninput = () => inp.setCustomValidity("");
+    inp.onblur = cancel;
+  }
+  // PIN per kind of action (all off by default). Ticking one never needs the PIN;
+  // unticking one asks for it first.
+  let pinFor = [], pinOff = null;
+  async function loadPinSetting() {
+    $("pinSensOff").classList.add("hidden"); $("pinSensMsg").textContent = ""; pinOff = null;
+    let r;
+    try { r = await api("/api/settings"); } catch (e) { return; }
+    pinFor = r.pin_for || [];
+    const box = $("pinKinds"); box.replaceChildren();
+    for (const [k, label] of Object.entries(r.kinds || {})) {
+      const row = document.createElement("label");
+      row.innerHTML = `<input type="checkbox"> <span>${esc(label)}</span>`;
+      const cb = row.querySelector("input"); cb.checked = pinFor.includes(k); cb.dataset.kind = k;
+      cb.onchange = () => pinChange(k, cb);
+      box.append(row);
+    }
+  }
+  async function pinChange(k, cb) {
+    $("pinSensMsg").textContent = "";
+    if (cb.checked) {                                   // adding a kind: no PIN needed
+      try { pinFor = (await api("/api/settings", { pin_for: [...pinFor, k] })).pin_for; }
+      catch (e) { $("pinSensMsg").textContent = e.message; cb.checked = false; }
+      return;
+    }
+    cb.checked = true; pinOff = k;                      // stays on until the PIN is right
+    $("pinSensOff").classList.remove("hidden"); $("pinSensPin").focus();
+  }
+  const turnPinOff = async () => {
+    if (!pinOff) return;
+    try {
+      pinFor = (await api("/api/settings", { pin_for: pinFor.filter((x) => x !== pinOff),
+                                             pin: $("pinSensPin").value })).pin_for;
+      const cb = document.querySelector(`#pinKinds input[data-kind="${pinOff}"]`);
+      if (cb) cb.checked = false;
+      $("pinSensOff").classList.add("hidden"); pinOff = null;
+    } catch (e) { $("pinSensMsg").textContent = e.message; }
+    $("pinSensPin").value = "";
+  };
+  $("pinSensOk").onclick = turnPinOff;
+  $("pinSensPin").addEventListener("keydown", (e) => { if (e.key === "Enter") turnPinOff(); });
+  // ---------- PIN & recovery code in Settings (task 6b-2c, docs/RECOVERY_KEY.md). Every action
+  // asks for the PIN again (the server checks it, same 5-tries counter). New words are shown
+  // once, only in this panel, and wiped when you click "I wrote them down" or close the panel.
+  // No copy or print button: the clipboard and the print spooler belong to the host PC.
+  let secAction = null;
+  const SEC = {
+    pin: { what: "Type your PIN now, then the new one twice.", ok: "Change PIN", path: "/api/pin/change" },
+    code: { what: "Makes a new 24-word code. Your old code stops working at once.", ok: "Make code", path: "/api/recovery/new" },
+    rotate: { what: "Gives your vault a new key and re-encrypts everything (a few seconds). An old copy of the vault file can no longer be read with today's PIN. If you have a recovery code, you get a new one.", ok: "Rotate key", path: "/api/vault/rotate" },
+  };
+  async function loadSec() {
+    let st; try { st = await api("/api/state"); } catch (e) { return; }
+    $("secState").textContent = st.has_recovery ? "You have a recovery code" : "No recovery code yet";
+  }
+  function secReset() {
+    secAction = null;
+    ["secPin", "secNew", "secRepeat"].forEach((id) => { $(id).value = ""; });
+    $("secCard").classList.add("hidden"); $("secMsg").textContent = "";
+    $("secWordList").replaceChildren(); $("secWords").classList.add("hidden");
+  }
+  function secStart(kind) {
+    secReset(); secAction = kind;
+    $("secWhat").textContent = SEC[kind].what; $("secOk").textContent = SEC[kind].ok;
+    $("secNew").classList.toggle("hidden", kind !== "pin"); $("secRepeat").classList.toggle("hidden", kind !== "pin");
+    $("secCard").classList.remove("hidden"); $("secPin").focus();
+  }
+  function secShowWords(words) {
+    $("secWordList").replaceChildren(...words.map((w) => { const li = document.createElement("li"); li.textContent = w; return li; }));
+    $("secWords").classList.remove("hidden"); $("secWordsDone").focus();
+  }
+  $("secPinBtn").onclick = () => secStart("pin");
+  $("secCodeBtn").onclick = () => secStart("code");
+  $("secRotateBtn").onclick = () => secStart("rotate");
+  $("secCancel").onclick = secReset;
+  $("secWordsDone").onclick = () => { secReset(); loadSec(); };
+  $("secWordList").addEventListener("copy", (e) => e.preventDefault());
+  $("secCard").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kind = secAction; if (!kind) return;
+    const body = { pin: $("secPin").value };
+    if (kind === "pin") { body.new_pin = $("secNew").value; body.repeat = $("secRepeat").value; }
+    $("secOk").disabled = true; $("secMsg").textContent = kind === "rotate" ? "Re-encrypting…" : "";
+    try {
+      const r = await api(SEC[kind].path, body);
+      secReset();
+      if (r.words && r.words.length) secShowWords(r.words);
+      $("secMsg").textContent = kind === "pin" ? "PIN changed. Use the new one next time you unlock."
+        : kind === "rotate" ? "Done: your vault has a new key." : "";
+      if (kind !== "pin") loadIdeas();
+      loadSec();
+    } catch (err) {
+      $("secMsg").textContent = err.message;
+      $("secPin").value = ""; $("secPin").focus();
+    } finally { $("secOk").disabled = false; }
+  });
+  // ---------- standing rules (task 7c). The server rebuilds the rule from the sentence on save,
+  // so the window only ever sends the text (plus the PIN when the preview asks for it).
+  let ruleText = "";
+  async function loadRules() {
+    const box = $("rulesList");
+    try {
+      const { rules } = await api("/api/rules");
+      box.innerHTML = rules.length ? "" : '<div class="meta">No rules yet. Type one below.</div>';
+      for (const r of rules) {
+        const row = document.createElement("div");
+        row.className = "mem";
+        row.innerHTML = `<span>${esc(r.summary)}</span>`;
+        box.appendChild(row);
+      }
+    } catch (err) { box.innerHTML = `<div class="meta">${esc(err.message)}</div>`; }
+  }
+  const hideRulePreview = () => { $("rulePreview").classList.add("hidden"); $("rulePin").value = ""; ruleText = ""; };
+  $("ruleForm").onsubmit = async (e) => {
+    e.preventDefault();
+    $("ruleMsg").textContent = ""; hideRulePreview();
+    const text = $("ruleInput").value.trim();
+    if (!text) return;
+    try {
+      const p = await api("/api/rules/preview", { text });
+      ruleText = text;
+      $("ruleSummary").textContent = p.summary;
+      $("rulePin").classList.toggle("hidden", !p.pin);
+      $("rulePreview").classList.remove("hidden");
+      (p.pin ? $("rulePin") : $("ruleSave")).focus();
+    } catch (err) { $("ruleMsg").textContent = err.message; }   // refusals come back as plain words
+  };
+  const saveRule = async () => {
+    $("ruleMsg").textContent = "";
+    const body = { text: ruleText };
+    if (!$("rulePin").classList.contains("hidden")) body.pin = $("rulePin").value;
+    try {
+      await api("/api/rules", body);
+      hideRulePreview(); $("ruleInput").value = "";
+      loadRules();
+    } catch (err) { $("ruleMsg").textContent = err.message; $("rulePin").value = ""; }
+  };
+  $("ruleSave").onclick = saveRule;
+  $("rulePin").addEventListener("keydown", (e) => { if (e.key === "Enter") saveRule(); });
+  $("ruleCancel").onclick = hideRulePreview;
+  // Developer tools (rules, add a memory by hand, test a pop-up) and Settings, both from the
+  // buttons at the bottom left.
+  const openDrawer = () => { closeDrawer(); $("drawer").classList.add("open"); $("scrim").classList.remove("hidden"); loadRules(); };
+  const openSettings = () => { closeDrawer(); $("settingsDrawer").classList.add("open"); $("scrim").classList.remove("hidden"); loadMems(); loadPinSetting(); loadPrefs(); loadQuit(); loadSec(); loadNetlog(); loadActlog(); };
+  // "Agent log" (task 70): one plain line per change, from the vault
+  const OUTCOME = { "allowed": "you allowed", "refused": "you said no", "timed-out": "timed out, nothing changed", "done-by-rule": "by a rule", "failed": "didn't work" };
+  async function loadActlog() {
+    const ul = $("actlog"); ul.replaceChildren();
+    $("actClearBox").classList.add("hidden"); $("actPin").value = ""; $("actMsg").textContent = "";
+    let r; try { r = await api("/api/agentlog"); } catch (e) { return; }
+    const list = r.entries || [];
+    $("actClear").classList.toggle("hidden", !list.length);
+    if (!list.length) {
+      const li = document.createElement("li"); li.className = "none";
+      li.textContent = "Nothing done yet"; ul.append(li); return;
+    }
+    for (const x of list) {
+      const li = document.createElement("li");
+      const what = document.createElement("span"); what.textContent = x.summary || x.tool || "";
+      const out = document.createElement("span"); out.className = "out " + (x.outcome || "");
+      out.textContent = OUTCOME[x.outcome] || x.outcome || "";
+      const when = document.createElement("span"); when.className = "meta";
+      const t = new Date(x.at);
+      when.textContent = isNaN(t) ? "" : t.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+      li.append(what, out, when);
+      if (x.undo) {                                    // task 82: put a change back (Allow card first)
+        const b = document.createElement("button"); b.type = "button"; b.className = "plainbtn";
+        b.textContent = "Undo"; b.title = x.undo;
+        b.onclick = () => doSuggestion({ id: x.id }, b, li, "/api/agentlog/undo");
+        li.append(b);
+      } else if (x.undo_taken) {
+        const tk = document.createElement("span"); tk.className = "meta"; tk.textContent = x.undo_taken; li.append(tk);
+      }
+      ul.append(li);
+    }
+  }
+  $("actClear").onclick = () => { $("actClearBox").classList.remove("hidden"); $("actPin").focus(); };
+  $("actClearNo").onclick = () => { $("actClearBox").classList.add("hidden"); $("actPin").value = ""; };
+  const clearActlog = async () => {
+    $("actMsg").textContent = "";
+    try { await api("/api/agentlog/clear", { pin: $("actPin").value }); loadActlog(); }
+    catch (err) { $("actMsg").textContent = err.message; $("actPin").value = ""; }
+  };
+  $("actClearOk").onclick = clearActlog;
+  $("actPin").addEventListener("keydown", (e) => { if (e.key === "Enter") clearActlog(); });
+  // "What went out" (task 42): host + purpose + time only, kept in memory for this session
+  async function loadNetlog() {
+    const ul = $("netlog"); ul.replaceChildren();
+    let r; try { r = await api("/api/netlog"); } catch (e) { return; }
+    const sent = r.sent || [];
+    if (!sent.length) {
+      const li = document.createElement("li"); li.className = "none";
+      li.textContent = "Nothing left this laptop"; ul.append(li); return;
+    }
+    for (const x of sent) {
+      const li = document.createElement("li");
+      const host = document.createElement("b"); host.textContent = x.host;
+      const why = document.createElement("span"); why.textContent = x.purpose;
+      const when = document.createElement("span"); when.className = "meta";
+      const t = new Date(x.last);
+      when.textContent = (isNaN(t) ? "" : t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + (x.count > 1 ? " · " + x.count + "×" : "");
+      li.append(host, why, when); ul.append(li);
+    }
+  }
+  async function loadQuit() {
+    let st; try { st = await api("/api/state"); } catch (e) { return; }
+    $("ejectBtn").classList.toggle("hidden", !st.on_key);
+    $("quitNote").textContent = st.keep_running ? "Closing the window locks it and keeps it running" : "Closing the window locks it and stops it";
+    let a; try { a = await api("/api/autostart", {}); } catch (e) { a = { available: false }; }
+    $("autoRow").classList.toggle("hidden", !a.available);
+    $("prefAutostart").checked = !!a.on; $("autoMsg").textContent = "";
+  }
+  $("prefAutostart").onchange = async () => {
+    const want = $("prefAutostart").checked;
+    $("prefAutostart").disabled = true; $("autoMsg").textContent = want ? "Turning on…" : "Turning off…";
+    let a; try { a = await api("/api/autostart", { on: want }); } catch (e) { a = { on: !want, message: "Couldn't change it." }; }
+    $("prefAutostart").checked = !!a.on; $("prefAutostart").disabled = false;
+    $("autoMsg").textContent = a.message || "";
+  };
+  const closeDrawer = () => { $("app").classList.remove("side-open"); $("baseSheet").classList.add("hidden"); hideRulePreview(); secReset(); $("rulesList").innerHTML = ""; $("storyList").replaceChildren(); $("drawer").classList.remove("open"); $("settingsDrawer").classList.remove("open"); $("modelsDrawer").classList.remove("open"); $("scrim").classList.add("hidden");
+    clearInterval(pairTimer); $("pairBox").classList.add("hidden"); $("pairMsg").textContent = ""; $("pairBtn").textContent = "Pair phone"; };
+  $("devBtn").onclick = openDrawer;
+  async function demoAction(action) {
+    $("demoMsg").textContent = action === "exit" ? "Leaving the demo…" : "Filling demo data…";
+    $("demoStart").disabled = $("demoExit").disabled = true;
+    try {
+      const st = await api("/api/demo", { action });
+      $("demoMsg").textContent = "";
+      closeDrawer(); resetChat(); currentChat = null; $("chats").replaceChildren();
+      $("ideasList").replaceChildren(); $("ideasBrief").replaceChildren(); $("ideasBrief").classList.add("hidden"); renderDone([]); dismissed.clear(); clearTimeout(ideasTimer); clearPopups(); popped.clear(); currentIdeas = [];
+      if (st.locked) { showDemo(false); $("pin").value = ""; pinScreen(!!st.first_run); }
+      else afterUnlock(st);
+    } catch (e) { $("demoMsg").textContent = e.message; }
+    finally { $("demoStart").disabled = $("demoExit").disabled = false; }
+  }
+  // "Why no idea?" (task 67): the rough-night story step by step, built in Python, read only
+  $("storyBtn").onclick = async () => {
+    $("storyMsg").textContent = ""; $("storyList").replaceChildren();
+    try {
+      const r = await api("/api/story");
+      for (const s of r.steps || []) {
+        const li = document.createElement("li"), mark = document.createElement("span"), b = document.createElement("b");
+        mark.className = s.ok ? "ok" : "no"; mark.textContent = s.ok ? "✓ " : "✗ ";
+        b.textContent = s.step + ":";
+        li.append(mark, b, document.createTextNode(s.reason));
+        $("storyList").append(li);
+      }
+    } catch (e) { $("storyMsg").textContent = e.message; }
+  };
+  $("demoStart").onclick = () => demoAction("start");
+  $("demoExit").onclick = () => demoAction("exit");
+  $("settingsBtn").onclick = openSettings;
+  // Quit / eject (Sam, 2026-11-23): closing the window only locks; this really stops Enclave.
+  async function quitEnclave(eject) {
+    $("quitBtn").disabled = $("ejectBtn").disabled = true;
+    try { await api("/api/quit", { eject }); } catch (e) {}
+    closeDrawer();
+    document.querySelectorAll("body > *:not(#stopped):not(script)").forEach((el) => el.classList.add("hidden"));
+    $("stoppedSub").textContent = eject ? "Ejecting your key… Windows says when it's safe to unplug." : "Your vault is locked. Start it again with Start-Enclave on the key.";
+    $("stopped").classList.remove("hidden");
+  }
+  $("ejectBtn").onclick = () => quitEnclave(true);
+  $("unlockEject").onclick = () => quitEnclave(true);
+  $("quitBtn").onclick = () => quitEnclave(false);
+  $("closeSettings").onclick = closeDrawer;
+  // ---- QR encoder (task 49a2): byte mode, error level M, versions 1-10, plain JS, no library.
+  // Follows ISO/IEC 18004; layout steps as in Project Nayuki's public QR guide.
+  // qrMatrix(text) -> rows of true (dark) / false (light), without the quiet zone.
+  function qrMatrix(text) {
+    // per version: [total codewords, EC codewords per block, blocks in group 1, data per block g1, blocks in group 2]
+    const T = [null, [26,10,1,16,0], [44,16,1,28,0], [70,26,1,44,0], [100,18,2,32,0], [134,24,2,43,0],
+      [172,16,4,27,0], [196,18,4,31,0], [242,22,2,38,2], [292,22,3,36,2], [346,26,4,43,1]];
+    const ALIGN = [null, [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]];
+    const bytes = new TextEncoder().encode(text);
+    let ver = 1;
+    const dataCap = (v) => T[v][2] * T[v][3] + T[v][4] * (T[v][3] + 1);
+    while (ver <= 10 && 4 + (ver < 10 ? 8 : 16) + bytes.length * 8 > dataCap(ver) * 8) ver++;
+    if (ver > 10) throw new Error("Text too long for the QR picture");
+    const [, ecLen, g1, d1, g2] = T[ver], cap = dataCap(ver);
+    // data bits: mode 0100, length, bytes, terminator, pad
+    const bits = [];
+    const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach((b) => put(b, 8));
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    for (let p = 0xEC; data.length < cap; p ^= 0xEC ^ 0x11) data.push(p);
+    // Reed-Solomon error correction over GF(256), polynomial 0x11D
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+    const div = new Array(ecLen).fill(0); div[ecLen - 1] = 1;
+    for (let i = 0, root = 1; i < ecLen; i++, root = mul(root, 2))
+      for (let j = 0; j < ecLen; j++) { div[j] = mul(div[j], root); if (j + 1 < ecLen) div[j] ^= div[j + 1]; }
+    const ecc = (block) => { const r = new Array(ecLen).fill(0);
+      for (const b of block) { const f = b ^ r.shift(); r.push(0); for (let i = 0; i < ecLen; i++) r[i] ^= mul(div[i], f); } return r; };
+    const blocks = [];
+    for (let b = 0, k = 0; b < g1 + g2; b++) { const n = b < g1 ? d1 : d1 + 1; blocks.push(data.slice(k, k + n)); k += n; }
+    const ecs = blocks.map(ecc), all = [];
+    for (let i = 0; i <= d1; i++) blocks.forEach((bl) => { if (i < bl.length) all.push(bl[i]); });
+    for (let i = 0; i < ecLen; i++) ecs.forEach((e) => all.push(e[i]));
+    // function patterns
+    const size = ver * 4 + 17;
+    const m = [], fn = [];
+    for (let y = 0; y < size; y++) { m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    const set = (x, y, dark) => { m[y][x] = !!dark; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]])
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
+      }
+    const al = ALIGN[ver], last = al.length - 1;
+    al.forEach((ay, i) => al.forEach((ax, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    const drawFormat = (mask) => {
+      let rem = mask; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const f = ((mask << 10) | rem) ^ 0x5412, bit = (i) => (f >>> i) & 1;   // level M = 00
+      for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+      set(8, size - 8, 1);
+    };
+    drawFormat(0);
+    if (ver >= 7) {
+      let rem = ver; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const v = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const a = size - 11 + (i % 3), b = Math.floor(i / 3); set(a, b, (v >>> i) & 1); set(b, a, (v >>> i) & 1); }
+    }
+    // data in the zigzag, two columns at a time, skipping the vertical timing column
+    let k = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+        if (!fn[y][x] && k < all.length * 8) { m[y][x] = ((all[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; }
+      }
+    }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+      (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+    const applyMask = (n) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[n](x, y)) m[y][x] = !m[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const lines = [];
+      for (let y = 0; y < size; y++) { lines.push(m[y]); lines.push(m.map((row) => row[y])); }
+      for (const line of lines) {
+        for (let i = 0, run = 1; i < size; i++) {
+          if (i > 0 && line[i] === line[i - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+        }
+        const s = line.map((d) => (d ? "1" : "0")).join("");
+        for (const pat of ["10111010000", "00001011101"]) for (let i = s.indexOf(pat); i >= 0; i = s.indexOf(pat, i + 1)) p += 40;
+      }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        if (m[y][x]) dark++;
+        if (x < size - 1 && y < size - 1 && m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+      }
+      return p + (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let n = 0; n < 8; n++) { applyMask(n); drawFormat(n); const p = penalty(); if (p < bestP) { bestP = p; best = n; } applyMask(n); }
+    applyMask(best); drawFormat(best);
+    return m;
+  }
+  // ---- end QR encoder
+  // Draw the QR (4 px per module, 4-module white border) on the Pair phone canvas.
+  function drawQr(canvas, text) {
+    const m = qrMatrix(text), s = 4, q = 4, n = (m.length + 2 * q) * s;
+    canvas.width = canvas.height = n;
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, n, n); c.fillStyle = "#000000";
+    m.forEach((row, y) => row.forEach((dark, x) => { if (dark) c.fillRect((x + q) * s, (y + q) * s, s, s); }));
+  }
+  // Pair phone (task 49a): a one-time code for 2 minutes, shown as a QR picture (49a2) and as text
+  var pairTimer = null;       // var: closeDrawer (above) may run first
+  async function pairPhone() {
+    clearInterval(pairTimer); $("pairMsg").textContent = "";
+    let r; try { r = await api("/api/phone/offer", {}); } catch (e) { $("pairMsg").textContent = e.message; return; }
+    $("pairCode").textContent = r.code;
+    try { drawQr($("pairQr"), r.qr); $("pairQr").classList.remove("hidden"); } catch (e) { $("pairQr").classList.add("hidden"); }
+    $("pairAddr").textContent = `${r.host}:${r.port}`;
+    $("pairFp").textContent = r.fingerprint.match(/.{1,4}/g).join(" ");
+    $("pairBox").classList.remove("hidden"); $("pairBtn").textContent = "New code";
+    const until = Date.now() + r.expires_in * 1000;
+    const tick = () => {
+      const left = Math.round((until - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(pairTimer); $("pairBox").classList.add("hidden"); $("pairMsg").textContent = "The code ran out. Press New code."; return; }
+      $("pairMsg").textContent = `Works once, for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} more.`;
+    };
+    tick(); pairTimer = setInterval(tick, 1000);
+  }
+  $("pairBtn").onclick = pairPhone;
+  // preferences (stored in the vault, except pop-ups which is this window only)
+  const popupsOn = () => { try { return localStorage.getItem("enclave-popups") !== "0"; } catch (e) { return true; } };
+  async function loadPrefs() {
+    $("prefMsg").textContent = "";
+    $("prefPopups").checked = popupsOn();
+    let r; try { r = await api("/api/settings"); } catch (e) { return; }
+    const p = r.prefs || {};
+    const fill = (sel, choices, val, fmt) => {
+      sel.replaceChildren(...choices.map((c) => { const o = document.createElement("option"); o.value = c; o.textContent = fmt(c); o.selected = c === val; return o; }));
+    };
+    fill($("prefCheck"), p.check_choices || [], p.check_minutes, (c) => c ? `every ${c} min` : "only when I unlock");
+    $("prefSleep").value = p.short_sleep_h ?? 6;
+    $("prefEarly").value = p.early_hour ?? 10;
+    $("prefHomeRow").classList.toggle("hidden", !p.weather);   // only when "weather": true in config.json
+    $("prefHome").value = p.home_location || "";
+    $("setModel").textContent = $("modelName").textContent;
+  }
+  const savePref = async (k, v) => {
+    $("prefMsg").textContent = "";
+    try { await api("/api/settings", { prefs: { [k]: v } }); $("prefMsg").textContent = "Saved."; }
+    catch (e) { $("prefMsg").textContent = e.message; loadPrefs(); }
+  };
+  $("prefCheck").onchange = () => savePref("check_minutes", +$("prefCheck").value);
+  $("prefHome").onchange = () => savePref("home_location", $("prefHome").value.trim());
+  // task 86: sent as typed; the laptop refuses values out of range with a plain message
+  $("prefSleep").onchange = () => savePref("short_sleep_h", $("prefSleep").value.trim());
+  $("prefEarly").onchange = () => savePref("early_hour", $("prefEarly").value.trim());
+  $("prefPopups").onchange = () => { try { localStorage.setItem("enclave-popups", $("prefPopups").checked ? "1" : "0"); } catch (e) {} };
+  // model button (top left): shows the model in use; click to change it
+  let modelNames = {};
+  function setModelName(id) {
+    $("modelName").textContent = modelNames[id] || (id || "Model").replace(/:.*-instruct.*$/, "").replace(/:/, " ");
+    $("modelName").dataset.id = id || "";
+  }
+
+  // ---------- models drawer (downloads not wired up yet)
+  let modelData = null, dlTimer = null;
+  async function loadModels() {
+    const box = $("models");
+    if (!modelData) box.innerHTML = '<div class="meta">Loading…</div>';
+    try { modelData = await api("/api/models"); } catch (e) { box.innerHTML = `<div class="meta">${esc(e.message)}</div>`; return; }
+    for (const m of modelData.models) modelNames[m.id] = m.family;
+    setModelName(modelData.current);
+    renderModels();
+    const running = Object.values(modelData.downloads || {}).some((d) => d.state === "downloading");
+    clearTimeout(dlTimer);
+    if (running && $("modelsDrawer").classList.contains("open")) dlTimer = setTimeout(loadModels, 1500);
+  }
+  const TAG = { tools: "Files & calendar", vision: "Reads images", thinking: "Thinks first" };
+  const TAGWORDS = { tools: "files calendar tools agent", vision: "images vision screenshots photos", thinking: "thinking reasoning" };
+  function renderModels() {
+    const r = modelData, box = $("models");
+    const q = $("modelSearch").value.trim().toLowerCase();
+    const hit = (m) => !q || [m.family, m.id, m.blurb, m.group, ...m.tags.map((t) => TAG[t] + " " + TAGWORDS[t])]
+      .join(" ").toLowerCase().includes(q);
+    box.replaceChildren();
+    const st = r.storage;
+    if (!q) {
+      const bar = document.createElement("div"); bar.className = "store";
+      const lab = document.createElement("div"); lab.className = "meta";
+      lab.textContent = `Key storage: ${st.used_gb} GB of ${st.usable_gb} GB used`;
+      const track = document.createElement("div"); track.className = "track";
+      const fill = document.createElement("span"); fill.style.width = Math.min(100, 100 * st.used_gb / st.usable_gb) + "%";
+      track.append(fill); bar.append(lab, track); box.append(bar);
+      if (r.best_fit) box.append(bestFitBox(r));
+    }
+    let shown = 0;
+    for (const g of r.groups) {
+      const list = r.models.filter((m) => m.group === g && hit(m));
+      if (!list.length) continue;
+      const h = document.createElement("div"); h.className = "mgroup"; h.textContent = g; box.append(h);
+      for (const m of list) { box.appendChild(modelCard(m, r)); shown++; }
+    }
+    if (!shown) {
+      const e = document.createElement("div"); e.className = "meta"; e.style.padding = "12px 4px";
+      e.textContent = "No model matches. You can add any Ollama model name below.";
+      box.append(e);
+    }
+  }
+  function bestFitBox(r) {
+    const hw = r.hardware || {}, bf = r.best_fit;
+    const d = document.createElement("div"); d.className = "bestfit";
+    const what = document.createElement("div"); what.className = "meta";
+    const mem = hw.ram_gb ? `${hw.ram_gb} GB memory` : "memory unknown";
+    const gpu = hw.gpu ? (hw.vram_gb ? `${hw.gpu} (${hw.vram_gb} GB)` : hw.gpu) : "no separate graphics card";
+    what.textContent = `This computer: ${mem} · ${gpu}`;
+    const b = document.createElement("b"); b.textContent = `Best fit: ${bf.family}`;
+    const why = document.createElement("p"); why.textContent = bf.why;
+    d.append(what, b, why);
+    return d;
+  }
+  function modelCard(m, r) {
+    const card = document.createElement("div");
+    card.className = "model" + (m.in_use ? " on" : "");
+    const top = document.createElement("div"); top.className = "top";
+    const b = document.createElement("b"); b.textContent = m.family;
+    const sz = document.createElement("span"); sz.textContent = m.size_gb ? `${m.size_gb} GB` : "";
+    top.append(b, sz);
+    const p = document.createElement("p"); p.textContent = m.blurb;
+    const row = document.createElement("div"); row.className = "row";
+    const dl = (r.downloads || {})[m.id];
+    if (m.in_use) {
+      const t = document.createElement("span"); t.className = "tag"; t.textContent = m.default ? "In use · default" : "In use";
+      row.append(t);
+    } else if (dl && dl.state === "downloading") {
+      const w = document.createElement("div"); w.className = "dl";
+      const track = document.createElement("div"); track.className = "track";
+      const fill = document.createElement("span"); fill.style.width = (dl.pct || 0) + "%"; track.append(fill);
+      const t = document.createElement("span"); t.className = "meta";
+      t.textContent = dl.pct ? `${dl.pct}%${dl.gb ? " of " + dl.gb + " GB" : ""}` : (dl.status || "Starting…");
+      w.append(track, t); row.append(w);
+    } else {
+      const btn = document.createElement("button"); btn.className = "btn"; btn.textContent = m.installed ? "Use this model" : "Download";
+      const msg = document.createElement("span"); msg.className = "meta";
+      if (dl && dl.state === "error") msg.textContent = "Download failed: " + dl.status;
+      btn.onclick = async () => {
+        msg.textContent = ""; btn.disabled = true;
+        try {
+          if (m.installed) {
+            msg.textContent = "Switching…";
+            const res = await api("/api/models/use", { id: m.id });
+            setModelName(res.model);
+          } else {
+            await api("/api/models/download", { id: m.id });
+          }
+          loadModels();
+        } catch (e) { msg.textContent = e.message; btn.disabled = false; }
+      };
+      row.append(btn, msg);
+    }
+    if (m.best_fit) { const x = document.createElement("span"); x.className = "tag"; x.textContent = "Best fit for this computer"; row.append(x); }
+    for (const t of m.tags) { const x = document.createElement("span"); x.className = "tag plain"; x.textContent = TAG[t] || t; row.append(x); }
+    if (m.fit === "tight" || m.fit === "no") {
+      const w = document.createElement("span"); w.className = "tag warn";
+      w.textContent = m.fit === "tight" ? `Tight on this computer (${r.ram_gb} GB) · ${m.min_ram_gb} GB+ recommended`
+                                        : `Needs ${m.min_ram_gb} GB memory (this computer: ${r.ram_gb} GB)`;
+      row.append(w);
+    }
+    card.append(top, p, row);
+    return card;
+  }
+  $("modelSearch").addEventListener("input", () => { if (modelData) renderModels(); });
+  const toggleCustom = (show) => {
+    $("customForm").classList.toggle("hidden", !show);
+    $("addCustomBtn").setAttribute("aria-expanded", String(show));
+    $("customMsg").textContent = "";
+    if (show) $("customInput").focus();
+  };
+  $("addCustomBtn").onclick = () => toggleCustom($("customForm").classList.contains("hidden"));
+  $("customForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("customMsg").textContent = "";
+    const id = $("customInput").value.trim();
+    if (!id) return;
+    try {
+      await api("/api/models/custom", { id });
+      await api("/api/models/download", { id });
+      $("customInput").value = ""; $("modelSearch").value = "";
+      toggleCustom(false);
+      loadModels();
+    } catch (err) { $("customMsg").textContent = err.message; }
+  });
+  const openModels = () => { $("modelsDrawer").classList.add("open"); $("scrim").classList.remove("hidden"); loadModels(); };
+  const closeModels = () => { $("modelsDrawer").classList.remove("open"); };
+  // ---- Enclave Base preview (static; nothing here connects to a Base)
+  const openBase = () => { $("baseSheet").classList.remove("hidden"); $("scrim").classList.remove("hidden"); $("closeBase").focus(); };
+  const closeBase = () => { $("baseSheet").classList.add("hidden"); $("scrim").classList.add("hidden"); };
+  $("baseBtn").onclick = openBase;
+
+  $("closeBase").onclick = closeBase;
+  $("baseSheet").addEventListener("click", (e) => { if (e.target === $("baseSheet")) closeBase(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("baseSheet").classList.contains("hidden")) closeBase(); });
+  $("modelBtn").onclick = () => { closeDrawer(); openModels(); };
+  $("setModelBtn").onclick = () => { closeDrawer(); openModels(); };
+  $("closeModels").onclick = () => { closeModels(); $("scrim").classList.add("hidden"); };
+  $("closeDrawer").onclick = closeDrawer;
+  $("scrim").onclick = closeDrawer;
+  $("addForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const t = $("addInput").value.trim();
+    if (!t) return;
+    try { await api("/api/remember", { text: t }); $("addInput").value = ""; loadMems(); }
+    catch (err) { $("mems").insertAdjacentHTML("afterbegin", `<div class="meta">${esc(err.message)}</div>`); }
+  });
+
+  // ---------- lock: back to the PIN screen (Enclave keeps running)
+  $("lockBtn").onclick = async () => {
+    try { await api("/api/lock", {}); } catch (e) {}
+    closeDrawer();
+    resetChat();
+    currentChat = null;
+    $("chats").replaceChildren();
+    $("ideasList").replaceChildren(); $("ideasBrief").replaceChildren(); $("ideasBrief").classList.add("hidden"); renderDone([]); dismissed.clear(); clearTimeout(ideasTimer);
+    clearPopups(); popped.clear(); currentIdeas = [];
+    $("pin").value = "";
+    $("unlockErr").textContent = "";
+    $("unlockBtn").disabled = false;
+    pinScreen(false);                 // the vault exists now: show "Forgot your PIN?"
+  };
+
+  boot().catch((err) => { show("unlock"); $("unlockErr").textContent = err.message; });
+})();
+</script>
+</body>
+</html>
