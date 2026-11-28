@@ -295,6 +295,9 @@
   .twobtn { display: flex; gap: 10px; margin-top: 6px; }
   .twobtn .btn { height: 44px; border-radius: 12px; flex: none; }
   .linkbtn { margin-top: 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .stabs { display: flex; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  .stab { flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-weight: 600; color: var(--muted, #6e6e73); cursor: pointer; }
+  .stab[aria-selected="true"] { background: rgba(0,102,204,0.10); color: var(--accent); }
   .plainbtn { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 0 12px; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
   .plainbtn:hover { background: var(--tint); }
   .story { margin: 8px 0 0; padding: 0; list-style: none; }
@@ -635,7 +638,13 @@
 
 <aside class="drawer" id="settingsDrawer" aria-label="Settings">
   <div class="head"><h3>Settings</h3><div class="spacer"></div><button class="iconbtn" id="closeSettings" aria-label="Close settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="stabs" role="tablist" aria-label="Settings sections">
+    <button type="button" role="tab" class="stab" id="stabGeneral" data-pane="paneGeneral" aria-selected="true">General</button>
+    <button type="button" role="tab" class="stab" id="stabMemory" data-pane="paneMemory" aria-selected="false">Memory</button>
+    <button type="button" role="tab" class="stab" id="stabActivity" data-pane="paneActivity" aria-selected="false">Activity</button>
+  </div>
   <div class="sbody">
+   <div class="spane" id="paneGeneral" role="tabpanel" aria-labelledby="stabGeneral">
     <div class="sect"><b>Model</b><span class="meta" id="setModel">…</span></div>
     <div class="setting"><button type="button" class="plainbtn" id="setModelBtn">Change or download a model</button></div>
     <div class="sect"><b>Ideas</b><span class="meta">The “For you” panel</span></div>
@@ -688,6 +697,21 @@
       </div>
       <div class="meta" id="pairMsg"></div>
     </div>
+    <div class="sect"><b>Enclave</b><span class="meta" id="quitNote">Closing the window locks it and keeps it running</span></div>
+    <div class="setting hidden" id="autoRow">
+      <label class="row2"><span>Open Enclave when this key is plugged in</span><input type="checkbox" id="prefAutostart"></label>
+      <div class="meta" id="autoMsg"></div>
+    </div>
+    <div class="setting quitrow">
+      <button type="button" class="plainbtn hidden" id="ejectBtn">Eject key</button>
+      <button type="button" class="plainbtn" id="quitBtn">Quit Enclave</button>
+    </div>
+   </div>
+   <div class="spane hidden" id="paneMemory" role="tabpanel" aria-labelledby="stabMemory">
+    <div class="sect"><b>What I remember</b><span class="meta">Things you told me; fix or remove anything</span></div>
+    <div class="mems" id="mems"></div>
+   </div>
+   <div class="spane hidden" id="paneActivity" role="tabpanel" aria-labelledby="stabActivity">
     <div class="sect"><b>What went out</b><span class="meta">Every place Enclave reached this session; never what it sent</span></div>
     <div class="setting"><ul class="netlog" id="netlog"></ul></div>
     <div class="sect"><b>Agent log</b><span class="meta">What I changed and what you allowed; kept in the vault, newest 200</span></div>
@@ -700,17 +724,7 @@
       </div>
       <div class="meta pinerr" id="actMsg" role="status"></div>
     </div>
-    <div class="sect"><b>What I remember</b><span class="meta">Things you told me; fix or remove anything</span></div>
-    <div class="mems" id="mems"></div>
-    <div class="sect"><b>Enclave</b><span class="meta" id="quitNote">Closing the window locks it and keeps it running</span></div>
-    <div class="setting hidden" id="autoRow">
-      <label class="row2"><span>Open Enclave when this key is plugged in</span><input type="checkbox" id="prefAutostart"></label>
-      <div class="meta" id="autoMsg"></div>
-    </div>
-    <div class="setting quitrow">
-      <button type="button" class="plainbtn hidden" id="ejectBtn">Eject key</button>
-      <button type="button" class="plainbtn" id="quitBtn">Quit Enclave</button>
-    </div>
+   </div>
   </div>
 </aside>
 <div id="stopped" class="center hidden"><div class="card"><h1 id="stoppedTitle">Enclave has stopped</h1><p class="sub" id="stoppedSub"></p></div></div>
@@ -1369,7 +1383,7 @@
     t.textContent = "Create a recovery code: 24 words on paper that let you set a new PIN if you forget yours.";
     const acts = document.createElement("div"); acts.className = "acts";
     const go = document.createElement("button"); go.className = "btn go"; go.textContent = "Create one";
-    go.onclick = () => { openSettings(); secStart("code"); };
+    go.onclick = () => { openSettings(); showSettingsTab("paneGeneral"); secStart("code"); };
     const no = document.createElement("button"); no.className = "dismiss"; no.textContent = "Not today";
     no.onclick = () => { api("/api/recovery/later", {}).catch(() => {}); li.remove(); };
     acts.append(go, no); li.append(k, t, acts);
@@ -1853,6 +1867,12 @@
   // Developer tools (rules, add a memory by hand, test a pop-up) and Settings, both from the
   // buttons at the bottom left.
   const openDrawer = () => { closeDrawer(); $("drawer").classList.add("open"); $("scrim").classList.remove("hidden"); loadRules(); };
+  const showSettingsTab = (pane) => {
+    document.querySelectorAll("#settingsDrawer .stab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.pane === pane)));
+    document.querySelectorAll("#settingsDrawer .spane").forEach((p) => p.classList.toggle("hidden", p.id !== pane));
+    $("settingsDrawer").querySelector(".sbody").scrollTop = 0;
+  };
+  document.querySelectorAll("#settingsDrawer .stab").forEach((t) => { t.onclick = () => showSettingsTab(t.dataset.pane); });
   const openSettings = () => { closeDrawer(); $("settingsDrawer").classList.add("open"); $("scrim").classList.remove("hidden"); loadMems(); loadPinSetting(); loadPrefs(); loadQuit(); loadSec(); loadNetlog(); loadActlog(); };
   // "Agent log" (task 70): one plain line per change, from the vault
   const OUTCOME = { "allowed": "you allowed", "refused": "you said no", "timed-out": "timed out, nothing changed", "done-by-rule": "by a rule", "failed": "didn't work" };
