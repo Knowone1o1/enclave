@@ -1107,7 +1107,7 @@ Numbers stay as they are so dashboard rows keep their ids.*
    (present / missing) against the fake server; CI APK builds; PR lists the on-phone check
    (`needs-owner`, on-phone check only).
 
-95. `[ready]` **Tamper-evident Agent log (Planner, 2026-11-28, from `docs/RESEARCH.md` 2026-11-27).**
+95. `[done]` **Tamper-evident Agent log (Planner, 2026-11-28, from `docs/RESEARCH.md` 2026-11-27).**
    Regulators (Kenya's AI guidance, Nov 2026) ask for a complete, *tamper-evident* log of what an agent
    did and what was approved. The Agent log (task 70) is encrypted, and Fernet already rejects an edited
    row, but a whole entry can be removed from the middle without anyone noticing. In

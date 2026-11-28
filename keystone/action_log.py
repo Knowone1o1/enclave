@@ -10,15 +10,25 @@ outcome is "allowed", "refused", "timed-out" (an Allow card nobody answered, tas
 "done-by-rule" or "failed". The summary is one plain line
 built here in Python: no other tool arguments, no chat text, no model output. Only the newest
 KEEP entries are kept. Everything lives in the encrypted vault only (never files or logs).
+
+Tamper-evident (task 95): each new entry also stores "prev", the SHA-256 of the previous
+entry's JSON text, so check() notices when an entry is removed from the middle or changed.
 """
 import datetime as dt
+import hashlib
 import json
 import os
+import threading
 
 KIND = "action_log"
 KEEP = 200
 OUTCOMES = ("allowed", "refused", "timed-out", "done-by-rule", "failed")
 MAX_LINE = 120
+_lock = threading.Lock()                             # one record at a time: the chain stays in order
+
+
+def _hash(text: str) -> str:
+    return hashlib.sha256(str(text).encode("utf-8")).hexdigest()
 
 
 def _hhmm(value) -> str | None:
@@ -72,16 +82,52 @@ def summary(tool: str, args: dict, label=None) -> str:
 
 
 def record(vault, tool: str, line: str, outcome: str, at: dt.datetime | None = None) -> int:
-    """Add one entry, then drop the oldest past KEEP. Returns the entry's vault id."""
+    """Add one entry, then drop the oldest past KEEP. Returns the entry's vault id.
+    The entry carries prev = SHA-256 of the newest entry still in the vault ("" for the first)."""
     if outcome not in OUTCOMES:
         raise ValueError(f"unknown outcome {outcome!r}")
     at = at or dt.datetime.now()
-    new_id = vault.add(json.dumps({"at": at.isoformat(timespec="seconds"), "tool": str(tool),
-                                   "summary": str(line)[:MAX_LINE], "outcome": outcome}), KIND)
-    old = vault.items((KIND,))                       # oldest first (by id)
-    for m in old[:max(0, len(old) - KEEP)]:
-        vault.delete(m.id)
+    with _lock:
+        old = vault.items((KIND,))                   # oldest first (by id)
+        prev = _hash(old[-1].text) if old else ""
+        new_id = vault.add(json.dumps({"at": at.isoformat(timespec="seconds"), "tool": str(tool),
+                                       "summary": str(line)[:MAX_LINE], "outcome": outcome,
+                                       "prev": prev}), KIND)
+        for m in old[:max(0, len(old) + 1 - KEEP)]:
+            vault.delete(m.id)
     return new_id
+
+
+def _short(text, n: int = 40) -> str:
+    text = " ".join(str(text or "an entry").split())
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
+def check(vault) -> tuple[bool, str]:
+    """Walk the log oldest -> newest and check each entry's prev against the one before it.
+    Returns (True, "Log checked: 37 entries") or (False, "Log was changed before “…” (07:12)"),
+    naming the first entry whose link back is broken (the one just after the gap).
+    The oldest entry's prev may point to a trimmed one, and entries from before task 95
+    (no prev) count as fine."""
+    try:
+        rows = vault.items((KIND,))
+    except Exception:
+        return False, "Log can't be read"
+    for before, m in zip(rows, rows[1:]):
+        try:
+            e = json.loads(m.text)
+        except (TypeError, ValueError):
+            e = None
+        if not isinstance(e, dict):
+            return False, "Log was changed: one entry can't be read"
+        if "prev" not in e:                          # written before task 95
+            continue
+        if e.get("prev") != _hash(before.text):
+            when = _hhmm(e.get("at"))
+            return False, (f"Log was changed before “{_short(e.get('summary'))}”"
+                           + (f" ({when})" if when else ""))
+    n = len(rows)
+    return True, f"Log checked: {n} {'entry' if n == 1 else 'entries'}"
 
 
 def entries(vault, ids: bool = False) -> list[dict]:

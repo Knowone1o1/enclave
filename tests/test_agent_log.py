@@ -127,7 +127,8 @@ def test_no_chat_text_or_model_output_in_the_log(story):
     _start_demo(app)
     _ask_move(app, allow=True)
     [raw] = [m.text for m in app.vault.items((action_log.KIND,))]
-    assert set(json.loads(raw)) == {"at", "tool", "summary", "outcome"}
+    assert set(json.loads(raw)) == {"at", "tool", "summary", "outcome", "prev"}   # prev: task 95
+    assert json.loads(raw)["prev"] == ""                             # a hash, never chat text
     assert "Done: your meeting" not in raw and "T10:00" not in raw   # no reply, no raw args
 
 
@@ -161,11 +162,13 @@ def test_api_lists_newest_first_and_clear_needs_the_pin(story):
     try:
         code, out = call("/api/agentlog")
         assert code == 200 and [e["outcome"] for e in out["entries"]] == ["allowed", "refused"]
+        assert out["check"] == "Log checked: 2 entries" and out["check_ok"] is True   # task 95
         assert call("/api/agentlog/clear", {"pin": "0000"})[0] == 401   # wrong PIN: kept
         assert len(_log(app)) == 2
         assert call("/api/agentlog/clear", {})[0] == 401
         assert call("/api/agentlog/clear", {"pin": demo.DEMO_PIN}) == (200, {"ok": True, "cleared": 2})
-        assert call("/api/agentlog") == (200, {"entries": []})
+        assert call("/api/agentlog") == (200, {"entries": [], "check": "Log checked: 0 entries",
+                                               "check_ok": True})
         app.lock()
         assert call("/api/agentlog")[0] == 409                      # locked: nothing to read
     finally:

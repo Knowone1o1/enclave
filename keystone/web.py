@@ -2072,7 +2072,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self.app.vault:
                 return self._json(409, {"error": "Locked."})
             try:                       # vault has its own lock: fine while answering
-                return self._json(200, {"entries": self.app.agentlog_entries()})
+                ok, line = action_log.check(self.app.vault)    # task 95: tamper-evident
+                return self._json(200, {"entries": self.app.agentlog_entries(),
+                                        "check": line, "check_ok": ok})
             except Exception:
                 return self._json(409, {"error": "Locked."})
         if path == "/api/rules":       # standing rules (task 7a), read from the vault
