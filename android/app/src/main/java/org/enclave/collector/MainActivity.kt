@@ -33,9 +33,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,6 +71,9 @@ import java.time.format.DateTimeFormatter
  * Everything read lives in memory only (watch days too), except the time of the last export.
  */
 class MainActivity : ComponentActivity() {
+    /** The idea a "new idea" notification was tapped for (task 66); the ideas sheet opens on it. */
+    private var tappedIdea by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -76,12 +82,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Also opened by Health Connect's "privacy policy" link: Settings explains what is read.
         val fromHealthConnect = intent?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        tappedIdea = intent?.getStringExtra(IdeaNotice.EXTRA_IDEA)
         setContent { EnclaveTheme { App(startInSettings = fromHealthConnect) } }
         WatchLink.start(this)          // task 25c: the Enclave Garmin watch widget, if there is one
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(IdeaNotice.EXTRA_IDEA)?.let { tappedIdea = it }
+    }
+
     override fun onDestroy() {
-        if (isFinishing) WatchLink.stop(this)
+        if (isFinishing) {
+            WatchLink.stop(this)
+            IdeaNotice.clearAll(this)   // the pairing ends with the app: no idea lines left behind
+        }
         super.onDestroy()
     }
 
@@ -98,6 +114,7 @@ class MainActivity : ComponentActivity() {
         fun lost() {
             pairer.unpair("The laptop locked or forgot this phone. Pair again.")
             ideasOpen = false
+            IdeaNotice.clearAll(this@MainActivity)
         }
 
         // Task 60: share the phone's calendar with the laptop while paired. Asked once, after
@@ -131,12 +148,42 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Keep the ideas fresh while paired (the laptop re-checks every few minutes too).
+        // Keep the ideas fresh while paired (the laptop re-checks every few minutes too), and
+        // buzz once for each new idea while the app is in the background (task 66). On screen,
+        // the bulb badge already shows it. Stops on unpair or lock; seen ids are memory only.
+        val alerts = remember { IdeaAlerts() }
         LaunchedEffect(pairer.paired) {
-            while (pairer.paired) {
-                ideas.load(::lost)
-                delay(60_000)
+            if (!pairer.paired) { alerts.forget(); IdeaNotice.clearAll(this@MainActivity); return@LaunchedEffect }
+            watchIdeas({ ideas.load(::lost) }, alerts, notify = { idea ->
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) IdeaNotice.show(this@MainActivity, idea)
+            })
+        }
+
+        // Task 66: ask once (Android 13+) whether the phone may buzz, with a plain reason first.
+        // Waits until the calendar question is done so two questions don't pile up.
+        var askNotices by remember { mutableStateOf(false) }
+        val askNoticePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        LaunchedEffect(pairer.paired, CalendarSync.allowedTick) {
+            if (pairer.paired && prefs.getBoolean("asked_calendar", false) && !prefs.getBoolean("asked_notifications", false) &&
+                IdeaNotice.needsAsking(this@MainActivity)) askNotices = true
+        }
+        if (askNotices) {
+            fun answered(yes: Boolean) {
+                askNotices = false
+                prefs.edit().putBoolean("asked_notifications", true).apply()
+                if (yes) askNoticePermission.launch(IdeaNotice.PERMISSION)
             }
+            AlertDialog(onDismissRequest = { answered(false) },
+                title = { Text("Buzz for new ideas?") },
+                text = { Text("When your laptop has a new idea for you, Enclave can show it as a notification. " +
+                    "It only comes from your own laptop, and you still say OK in the app.") },
+                confirmButton = { TextButton(onClick = { answered(true) }) { Text("Allow") } },
+                dismissButton = { TextButton(onClick = { answered(false) }) { Text("Not now") } })
+        }
+
+        // Tapped a "new idea" notification: open the ideas sheet on that card.
+        LaunchedEffect(tappedIdea, pairer.paired) {
+            if (tappedIdea != null && pairer.paired) ideasOpen = true
         }
         BackHandler(enabled = inSettings) { inSettings = false }
 
@@ -158,8 +205,8 @@ class MainActivity : ComponentActivity() {
 
         if (ideasOpen) {
             val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-            ModalBottomSheet(onDismissRequest = { ideasOpen = false }, sheetState = sheet, containerColor = Ui.Bg) {
-                IdeasSheet(ideas, onUnpaired = ::lost)
+            ModalBottomSheet(onDismissRequest = { ideasOpen = false; tappedIdea = null }, sheetState = sheet, containerColor = Ui.Bg) {
+                IdeasSheet(ideas, onUnpaired = ::lost, focusId = tappedIdea)
             }
         }
     }

@@ -763,7 +763,7 @@ Numbers stay as they are so dashboard rows keep their ids.*
    move → idea with the right address; Do it + Allow → one draft in Drafts, nothing sent; Don't
    allow → nothing appended; email flag off → no idea.
 
-66. `[in progress]` *(PR #151)* **Phone buzzes for a new idea (Planner, 2026-11-25).** The phone app shows ideas only
+66. `[done]` *(Builder, 2026-11-25: `IdeaAlerts.kt` (seen ids in memory, `watchIdeas` stops on 401 or 409 locked) + `IdeaNotice.kt` (notification, lock screen shows no idea text, cleared on unpair/lock/close); buzzes only while the app is in the background; tests in `IdeaAlertsTest.kt`.)* **Phone buzzes for a new idea (Planner, 2026-11-25).** The phone app shows ideas only
    when you open it. While it is paired and running (open or in the background, no extra service
    that outlives the app), check `/api/phone/ideas` every 60 s; an idea id it hasn't seen yet → a
    normal Android notification with the idea's one line, tapping it opens the app on that card.

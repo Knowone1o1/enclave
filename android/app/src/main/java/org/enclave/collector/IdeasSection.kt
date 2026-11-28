@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
@@ -19,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -51,19 +53,22 @@ class IdeasModel {
     var status by mutableStateOf("Looking at your day…")
     var busy by mutableStateOf(false)
 
-    suspend fun load(onUnpaired: () -> Unit) {
+    /** Fetches the ideas and shows them. Unpaired or locked laptop -> the pairing ends here too. */
+    suspend fun load(onUnpaired: () -> Unit): IdeasEnd {
         val link = PhoneSession.link
         val token = PhoneSession.token
-        if (link == null || token == null) { onUnpaired(); return }
-        when (val end = withContext(Dispatchers.IO) { LaptopLink.ideas(link, token).ideas() }) {
+        if (link == null || token == null) { onUnpaired(); return IdeasEnd.NotPaired() }
+        val end = withContext(Dispatchers.IO) { LaptopLink.ideas(link, token).ideas() }
+        when (end) {
             is IdeasEnd.Got -> {
                 ideas.clear(); ideas.addAll(end.ideas)
                 done.clear(); done.addAll(end.doneForYou)
                 status = when { !end.ready -> "Looking at your day…"; end.ideas.isEmpty() -> "Nothing needs you right now."; else -> "" }
             }
-            is IdeasEnd.NotPaired -> { PhoneSession.end(); onUnpaired() }
+            is IdeasEnd.NotPaired, is IdeasEnd.Locked -> { PhoneSession.end(); onUnpaired() }
             else -> status = end.message
         }
+        return end
     }
 
     /** Runs exactly the action the laptop prepared; if it asks first, its Allow card shows here. */
@@ -118,9 +123,15 @@ fun IdeaCard(idea: Idea, model: IdeasModel, scope: CoroutineScope, onUnpaired: (
 
 /** Everything in the ideas sheet: Done for you, then all ideas, then Refresh. */
 @Composable
-fun IdeasSheet(model: IdeasModel, onUnpaired: () -> Unit) {
+fun IdeasSheet(model: IdeasModel, onUnpaired: () -> Unit, focusId: String? = null) {
     val scope = rememberCoroutineScope()
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+    val list = rememberLazyListState()
+    // Opened from a "new idea" notification (task 66): scroll to that card.
+    LaunchedEffect(focusId, model.ideas.size) {
+        val i = model.ideas.indexOfFirst { it.id == focusId }
+        if (i >= 0) list.animateScrollToItem(1 + (if (model.done.isNotEmpty()) 1 else 0) + (if (model.status.isNotEmpty()) 1 else 0) + i)
+    }
+    LazyColumn(Modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {

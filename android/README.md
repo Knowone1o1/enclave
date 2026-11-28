@@ -47,6 +47,15 @@ how many tries are left. The phone only shows the laptop's card and sends your a
 laptop's approval gate decides what runs. Nothing (PIN included) is saved on the phone.
 Code: `PhoneIdeas.kt` (tested in `PhoneIdeasTest.kt`) and `IdeasSection.kt` (the screen).
 
+## A buzz for a new idea (task 66)
+While paired, the app checks the laptop's ideas every 60 s (open or in the background; no
+service keeps running after the app closes). A new idea id while the app is in the background
+-> one notification with the idea's line; tapping it opens the app on that card (the OK still
+happens in the card). On the lock screen it only says "A new idea from your laptop". Android 13+
+asks once whether notifications are OK; "Not now" or Don't allow -> no buzz, everything else
+works. Lock or unpair -> the checks stop and the notifications are removed. The seen ids are in
+memory only. Code: `IdeaAlerts.kt` (tested in `IdeaAlertsTest.kt`) and `IdeaNotice.kt`.
+
 ## Install without Android Studio
 1. On GitHub: the PR or commit → **Checks** → **android** → Summary → *Artifacts* →
    `enclave-debug-apk` (a zip). Unzip it: `app-debug.apk`.

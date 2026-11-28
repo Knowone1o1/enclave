@@ -15,6 +15,8 @@
     <!-- Network only to talk to your own laptop after pairing (task 49b). The laptop is
          checked by the certificate fingerprint in its QR; there is no account and no cloud. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A notification when the paired laptop has a new idea (task 66). Asked once, can be refused. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <queries>
@@ -32,7 +34,8 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!-- Google's QR scanner (part of Play services): download it when the app is installed. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- singleTop: tapping a "new idea" notification goes back to the running app (and its pairing). -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
