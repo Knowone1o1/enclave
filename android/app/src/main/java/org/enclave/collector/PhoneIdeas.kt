@@ -127,6 +127,7 @@ sealed class ApproveEnd(val message: String) {
 sealed class IdeasEnd(val message: String) {
     class Got(val ready: Boolean, val ideas: List<Idea>, val doneForYou: List<DoneLine> = emptyList()) : IdeasEnd("")
     class NotPaired : IdeasEnd("The laptop doesn't know this phone anymore. Pair again.")
+    class Locked(why: String) : IdeasEnd(why)               // 409 {"locked": true}: the pairing is over (task 66)
     class Refused(why: String) : IdeasEnd(why)
     class Unreachable : IdeasEnd(LOCKED_OR_AWAY)
 }
@@ -145,10 +146,12 @@ class PhoneIdeas(private val token: String, private val open: (String) -> HttpUR
         return conn
     }
 
-    private fun errorFrom(conn: HttpURLConnection): String? = try {
+    private fun errorJson(conn: HttpURLConnection): Map<*, *>? = try {
         val body = conn.errorStream?.use { it.readBytes().decodeToString() }
-        body?.let { (MiniJson.parse(it) as? Map<*, *>)?.get("error") as? String }
+        body?.let { MiniJson.parse(it) as? Map<*, *> }
     } catch (e: Exception) { null }
+
+    private fun errorFrom(conn: HttpURLConnection): String? = errorJson(conn)?.get("error") as? String
 
     fun ideas(): IdeasEnd {
         val conn = try { connect("/api/phone/ideas", null) } catch (e: IOException) { return IdeasEnd.Unreachable() }
@@ -161,7 +164,11 @@ class PhoneIdeas(private val token: String, private val open: (String) -> HttpUR
                     IdeasEnd.Got(out?.get("ready") == true, list, done)
                 }
                 401 -> IdeasEnd.NotPaired()
-                else -> IdeasEnd.Refused(errorFrom(conn) ?: "The laptop said no (HTTP $code).")
+                else -> {
+                    val err = errorJson(conn)
+                    val why = err?.get("error") as? String ?: "The laptop said no (HTTP $code)."
+                    if (code == 409 && err?.get("locked") == true) IdeasEnd.Locked(why) else IdeasEnd.Refused(why)
+                }
             }
         } catch (e: IOException) { IdeasEnd.Unreachable() } catch (e: IllegalArgumentException) {
             IdeasEnd.Refused("The laptop sent something the phone can't read.")
